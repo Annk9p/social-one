@@ -791,7 +791,9 @@
     "กำลังอัปเดตเป็นข้อมูลล่าสุด…": "updating to the latest data…",
     "แสดงข้อมูลที่บันทึกไว้ในเครื่อง (ข้อมูลในระบบเมื่อ": "Showing data saved on this device (system data from",
     "เพราะโหลดข้อมูลใหม่ไม่สำเร็จ (": "because new data couldn't be loaded (",
-    "กดปุ่มรีเฟรชข้อมูลเพื่อลองอีกครั้ง": "press Refresh data to try again"
+    "กดปุ่มรีเฟรชข้อมูลเพื่อลองอีกครั้ง": "press Refresh data to try again",
+    "ประสิทธิภาพแยกตามแบรนด์": "performance by brand",
+    "ผลรวมทุกแพลตฟอร์มของแต่ละแบรนด์": "total across every platform for each brand"
     };
   const EXACT_ONLY = new Set(["จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส.", "อา."]);
   const TH = /[฀-๿]/;

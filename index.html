@@ -1383,6 +1383,11 @@ a.cal-row:hover .cal-rt { color: var(--rk); text-decoration: underline; }
 @media (max-width: 1536px) { .refresh-btn { width: 42px; padding: 0; justify-content: center; } .refresh-lbl { display: none; } .profile .who { display: none; } }
 @media (min-width: 768px) { .ox-topbar .search-pill { min-width: 170px; } }
 @media (max-width: 767px) { .refresh-btn { order: 3; } }
+
+/* brand performance (under the platform cards) */
+.dash-brandsec { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--omnix-border); }
+.dash-plat-head b .blogo { width: 24px; height: 24px; border-radius: 7px; margin: 0; }
+.dash-plat-accs .pico { margin: 0; }
 </style>
 </head>
 <body>
@@ -1445,6 +1450,10 @@ a.cal-row:hover .cal-rt { color: var(--rk); text-decoration: underline; }
       <div class="panel">
         <div class="rk-panehead"><div><h2>ประสิทธิภาพแยกตามแพลตฟอร์ม</h2><p class="desc" id="h-plat-desc"></p></div></div>
         <div class="dash-plats" id="h-plats"></div>
+        <div class="dash-brandsec">
+          <div class="rk-panehead"><div><h2>ประสิทธิภาพแยกตามแบรนด์</h2><p class="desc" id="h-brand-desc"></p></div></div>
+          <div class="dash-plats" id="h-brands"></div>
+        </div>
       </div>
       <div class="panel">
         <div class="rk-panehead"><div><h2>คอนเทนต์ยอดนิยม</h2><p class="desc" id="h-top-desc"></p></div><a class="btn" href="#content">ดูทั้งหมด<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></div>
@@ -1720,7 +1729,7 @@ a.cal-row:hover .cal-rt { color: var(--rk); text-decoration: underline; }
   </div>
 </div>
 
-<script src="assets/i18n.js?v=10"></script>
+<script src="assets/i18n.js?v=11"></script>
 <script>
 (function () {
   const MONTHS = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
@@ -3334,12 +3343,12 @@ a.cal-row:hover .cal-rt { color: var(--rk); text-decoration: underline; }
     // ---- Section 4 · platform performance cards (+ the per-account table below) ----
     $('#h-plat-desc').textContent = `ผู้ติดตาม วิว Engagement และจำนวนโพสต์ของ ${mLabel} · กดดูรายละเอียดเพื่อเปิดหน้ารายบัญชี`;
     const arrowSm = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
-    $('#h-plats').innerHTML = plats.filter(p => accs.some(a => a.platform === p)).map(p => {
-      const pa = accs.filter(a => a.platform === p);
+    // one card = the summed numbers of a group of accounts (a platform, or a brand)
+    const perfCard = (head, tags, pa) => {
       const v = sumAt(pa, 'views', mi), vp = mi ? sumAt(pa, 'views', mi - 1) : null, en = sumOf(pa, engOf, mi), fl = folOf(pa), nf = sumAt(pa, 'nf', mi), out = sumAt(pa, 'output', mi);
       const ers = pa.map(a => mData(a, 'er')[mi]).filter(x => x != null), er = ers.length ? ers.reduce((t, x) => t + x, 0) / ers.length : null;
       return `<article class="dash-plat">
-        <div class="dash-plat-head"><b>${pIco(p)}${p}</b><span class="dash-plat-accs">${pa.map(a => bLogo(a.brand)).join('')}</span></div>
+        <div class="dash-plat-head"><b>${head}</b><span class="dash-plat-accs">${tags}</span></div>
         <div class="dash-stats">
           <div class="dash-stat"><small>ผู้ติดตาม</small><b>${fl == null ? '–' : fmtC(fl)}</b>${nf == null ? '' : `<span class="rk-delta ${nf >= 0 ? 'up' : 'down'}">${nf >= 0 ? '+' : ''}${fmt(nf)}</span>`}</div>
           <div class="dash-stat"><small>วิว ${MONTHS[mi]}</small><b>${v == null ? '–' : fmtC(v)}</b>${v != null && vp != null && vp ? rkDelta(v, vp, false, '') : ''}</div>
@@ -3348,6 +3357,15 @@ a.cal-row:hover .cal-rt { color: var(--rk); text-decoration: underline; }
         </div>
         <div class="dash-plat-foot"><button class="linkbtn" type="button" data-open="${pa[0].id}">ดูรายละเอียด${arrowSm}</button></div>
       </article>`;
+    };
+    $('#h-plats').innerHTML = plats.filter(p => accs.some(a => a.platform === p)).map(p => {
+      const pa = accs.filter(a => a.platform === p);
+      return perfCard(`${pIco(p)}${p}`, pa.map(a => bLogo(a.brand)).join(''), pa);
+    }).join('') || '<p class="desc">ไม่มีบัญชีตามตัวกรองที่เลือก</p>';
+    $('#h-brand-desc').textContent = `ผลรวมทุกแพลตฟอร์มของแต่ละแบรนด์ ${mLabel}${hPlat === 'all' ? '' : ` · เฉพาะ ${hPlat}`}`;
+    $('#h-brands').innerHTML = ['Eloop', 'Moov'].filter(b => accs.some(a => a.brand === b)).map(b => {
+      const pa = accs.filter(a => a.brand === b);
+      return perfCard(`${bLogo(b)}${b}`, pa.map(a => pIco(a.platform)).join(''), pa);
     }).join('') || '<p class="desc">ไม่มีบัญชีตามตัวกรองที่เลือก</p>';
 
     // ---- Section 5 · popular content of the month ----
