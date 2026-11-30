@@ -1384,10 +1384,8 @@ a.cal-row:hover .cal-rt { color: var(--rk); text-decoration: underline; }
 @media (min-width: 768px) { .ox-topbar .search-pill { min-width: 170px; } }
 @media (max-width: 767px) { .refresh-btn { order: 3; } }
 
-/* brand performance (under the platform cards) */
-.dash-brandsec { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--omnix-border); }
-.dash-plat-head b .blogo { width: 24px; height: 24px; border-radius: 7px; margin: 0; }
-.dash-plat-accs .pico { margin: 0; }
+.dash-plat-accs { align-items: center; gap: 6px; }
+.dash-brand-name { font-size: 13px; font-weight: 600; color: var(--omnix-fg-muted); }
 </style>
 </head>
 <body>
@@ -1448,12 +1446,8 @@ a.cal-row:hover .cal-rt { color: var(--rk); text-decoration: underline; }
     </div>
     <div class="dash-pair">
       <div class="panel">
-        <div class="rk-panehead"><div><h2>ประสิทธิภาพแยกตามแพลตฟอร์ม</h2><p class="desc" id="h-plat-desc"></p></div></div>
+        <div class="rk-panehead"><div><h2>ประสิทธิภาพแยกตามแพลตฟอร์มและแบรนด์</h2><p class="desc" id="h-plat-desc"></p></div></div>
         <div class="dash-plats" id="h-plats"></div>
-        <div class="dash-brandsec">
-          <div class="rk-panehead"><div><h2>ประสิทธิภาพแยกตามแบรนด์</h2><p class="desc" id="h-brand-desc"></p></div></div>
-          <div class="dash-plats" id="h-brands"></div>
-        </div>
       </div>
       <div class="panel">
         <div class="rk-panehead"><div><h2>คอนเทนต์ยอดนิยม</h2><p class="desc" id="h-top-desc"></p></div><a class="btn" href="#content">ดูทั้งหมด<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></div>
@@ -1729,7 +1723,7 @@ a.cal-row:hover .cal-rt { color: var(--rk); text-decoration: underline; }
   </div>
 </div>
 
-<script src="assets/i18n.js?v=11"></script>
+<script src="assets/i18n.js?v=12"></script>
 <script>
 (function () {
   const MONTHS = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
@@ -3341,7 +3335,7 @@ a.cal-row:hover .cal-rt { color: var(--rk); text-decoration: underline; }
     $('#h-share-legend').innerHTML = share.map(g => `<li><span class="sw" style="background:${g.col}"></span>${g.ic}<span>${esc(g.name)}</span><span class="v">${fmtC(g.v)}<small>${shareTot ? (g.v / shareTot * 100).toFixed(1) : '0.0'}%</small></span></li>`).join('');
 
     // ---- Section 4 · platform performance cards (+ the per-account table below) ----
-    $('#h-plat-desc').textContent = `ผู้ติดตาม วิว Engagement และจำนวนโพสต์ของ ${mLabel} · กดดูรายละเอียดเพื่อเปิดหน้ารายบัญชี`;
+    $('#h-plat-desc').textContent = `ผู้ติดตาม วิว Engagement และจำนวนโพสต์ของแต่ละบัญชี ${mLabel} · กดดูรายละเอียดเพื่อเปิดหน้ารายบัญชี`;
     const arrowSm = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
     // one card = the summed numbers of a group of accounts (a platform, or a brand)
     const perfCard = (head, tags, pa) => {
@@ -3358,15 +3352,8 @@ a.cal-row:hover .cal-rt { color: var(--rk); text-decoration: underline; }
         <div class="dash-plat-foot"><button class="linkbtn" type="button" data-open="${pa[0].id}">ดูรายละเอียด${arrowSm}</button></div>
       </article>`;
     };
-    $('#h-plats').innerHTML = plats.filter(p => accs.some(a => a.platform === p)).map(p => {
-      const pa = accs.filter(a => a.platform === p);
-      return perfCard(`${pIco(p)}${p}`, pa.map(a => bLogo(a.brand)).join(''), pa);
-    }).join('') || '<p class="desc">ไม่มีบัญชีตามตัวกรองที่เลือก</p>';
-    $('#h-brand-desc').textContent = `ผลรวมทุกแพลตฟอร์มของแต่ละแบรนด์ ${mLabel}${hPlat === 'all' ? '' : ` · เฉพาะ ${hPlat}`}`;
-    $('#h-brands').innerHTML = ['Eloop', 'Moov'].filter(b => accs.some(a => a.brand === b)).map(b => {
-      const pa = accs.filter(a => a.brand === b);
-      return perfCard(`${bLogo(b)}${b}`, pa.map(a => pIco(a.platform)).join(''), pa);
-    }).join('') || '<p class="desc">ไม่มีบัญชีตามตัวกรองที่เลือก</p>';
+    $('#h-plats').innerHTML = accs.map(a => perfCard(`${pIco(a.platform)}${a.platform}`, `${bLogo(a.brand)}<span class="dash-brand-name">${a.brand}</span>`, [a])).join('')
+      || '<p class="desc">ไม่มีบัญชีตามตัวกรองที่เลือก</p>';
 
     // ---- Section 5 · popular content of the month ----
     const accIds = new Set(accs.map(a => a.id));
