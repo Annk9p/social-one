@@ -1384,8 +1384,15 @@ a.cal-row:hover .cal-rt { color: var(--rk); text-decoration: underline; }
 @media (min-width: 768px) { .ox-topbar .search-pill { min-width: 170px; } }
 @media (max-width: 767px) { .refresh-btn { order: 3; } }
 
-.dash-plat-accs { align-items: center; gap: 6px; }
-.dash-brand-name { font-size: 13px; font-weight: 600; color: var(--omnix-fg-muted); }
+/* account cards grouped by brand (Eloop row, then Moov row) */
+.dash-pair > .panel { container-type: inline-size; }
+.dash-brandrows { display: grid; gap: 22px; }
+.dash-brandrow + .dash-brandrow { padding-top: 20px; border-top: 1px solid var(--omnix-border); }
+.dash-brandrow-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; font-size: 15px; }
+.dash-brandrow-head .blogo { width: 28px; height: 28px; border-radius: 8px; margin: 0; }
+.dash-pair .dash-brandrow .dash-plats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@container (min-width: 860px) { .dash-pair .dash-brandrow .dash-plats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .dash-pair .dash-brandrow .dash-plats { grid-template-columns: minmax(0, 1fr); } }
 </style>
 </head>
 <body>
@@ -1447,7 +1454,7 @@ a.cal-row:hover .cal-rt { color: var(--rk); text-decoration: underline; }
     <div class="dash-pair">
       <div class="panel">
         <div class="rk-panehead"><div><h2>ประสิทธิภาพแยกตามแพลตฟอร์มและแบรนด์</h2><p class="desc" id="h-plat-desc"></p></div></div>
-        <div class="dash-plats" id="h-plats"></div>
+        <div class="dash-brandrows" id="h-plats"></div>
       </div>
       <div class="panel">
         <div class="rk-panehead"><div><h2>คอนเทนต์ยอดนิยม</h2><p class="desc" id="h-top-desc"></p></div><a class="btn" href="#content">ดูทั้งหมด<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></div>
@@ -3352,8 +3359,11 @@ a.cal-row:hover .cal-rt { color: var(--rk); text-decoration: underline; }
         <div class="dash-plat-foot"><button class="linkbtn" type="button" data-open="${pa[0].id}">ดูรายละเอียด${arrowSm}</button></div>
       </article>`;
     };
-    $('#h-plats').innerHTML = accs.map(a => perfCard(`${pIco(a.platform)}${a.platform}`, `${bLogo(a.brand)}<span class="dash-brand-name">${a.brand}</span>`, [a])).join('')
-      || '<p class="desc">ไม่มีบัญชีตามตัวกรองที่เลือก</p>';
+    // one card per account, grouped by brand: Eloop on top, Moov below
+    $('#h-plats').innerHTML = ['Eloop', 'Moov'].filter(b => accs.some(a => a.brand === b)).map(b => `<section class="dash-brandrow" aria-label="${b}">
+        <div class="dash-brandrow-head">${bLogo(b)}<b>${b}</b></div>
+        <div class="dash-plats">${accs.filter(a => a.brand === b).map(a => perfCard(`${pIco(a.platform)}${a.platform}`, '', [a])).join('')}</div>
+      </section>`).join('') || '<p class="desc">ไม่มีบัญชีตามตัวกรองที่เลือก</p>';
 
     // ---- Section 5 · popular content of the month ----
     const accIds = new Set(accs.map(a => a.id));
