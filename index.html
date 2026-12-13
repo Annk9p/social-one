@@ -2829,11 +2829,6 @@ a.cal-row:hover .cal-rt { color: var(--rk); text-decoration: underline; }
   // platforms the deck covers (all by default; the last choice is kept while the page is open)
   let slPlats = null, slTypes = null;
   const slClips = () => ACCOUNTS.filter(a => brandOk(a) && (!slPlats || slPlats.has(a.platform))).flatMap(a => clipsFor(a.id, repMonth));
-  // Apply the selected clip types to every clip-listing slide. Empty selection means all types.
-  const slideClipsFor = (id, month) => {
-    const all = clipsFor(id, month);
-    return slTypes && slTypes.size ? all.filter(c => slTypes.has(c.type)) : all;
-  };
   function renderSlTypes() {
     if (!slTypes) slTypes = new Set(vaTypes);
     const clips = slClips(), types = [...new Set([...CLIP_TYPES, ...clips.map(c => c.type).filter(Boolean)])];
@@ -2841,7 +2836,7 @@ a.cal-row:hover .cal-rt { color: var(--rk); text-decoration: underline; }
     [...slTypes].forEach(t => { if (!types.includes(t)) slTypes.delete(t); });
     $('#sl-types').innerHTML = `<button class="rk-chip" type="button" data-sltype="*" aria-pressed="${!slTypes.size}"><span>ทุกประเภท</span><span class="n">${clips.length}</span></button>`
       + types.map(t => `<button class="rk-chip" type="button" data-sltype="${esc(t)}" aria-pressed="${slTypes.has(t)}"${cnt(t) || slTypes.has(t) ? '' : ' disabled'}><span>${esc(t)}</span><span class="n">${cnt(t)}</span></button>`).join('');
-    $('#sl-types-note').textContent = slTypes.size ? `รายการคลิปในสไลด์ทุกส่วนจะแสดงเฉพาะประเภท ${[...slTypes].join(', ')} · ตัวเลข KPI และกราฟภาพรวมไม่เปลี่ยนตามตัวกรอง` : 'รายการคลิปในสไลด์ทุกส่วนจะแสดงทุกประเภท · ตัวเลข KPI และกราฟภาพรวมเป็นข้อมูลภาพรวม';
+    $('#sl-types-note').textContent = slTypes.size ? `Video Analysis เลือกคลิปวิวสูงสุดและต่ำสุดจากประเภท ${[...slTypes].join(', ')} · บัญชีที่ไม่มีคลิปประเภทนี้จะไม่มีหน้า Video Analysis` : 'Video Analysis เลือกคลิปวิวสูงสุดและต่ำสุดจากทุกประเภท';
   }
   function renderSlPlats() {
     const all = platforms();
@@ -3021,7 +3016,8 @@ a.cal-row:hover .cal-rt { color: var(--rk); text-decoration: underline; }
         s.addShape(p.ShapeType.roundRect, { x, y: 2.25, w: cw, h: 4.72, fill: { color: 'FFFFFF' }, line: { color: SL.line, width: 0.75 }, rectRadius: 0.08 });
         icon(s, a.platform, x + 0.12, 2.36, 0.26);
         s.addText(`${{ TikTok: 'TikTok', Facebook: 'FB Reels', Instagram: 'IG Reels' }[a.platform]} Top Ranking`, H({ x: x + 0.45, y: 2.32, w: cw - 0.55, h: 0.34, fontSize: 11, bold: true, valign: 'middle', fit: 'shrink' }));
-        const top = slideClipsFor(a.id, mi).sort((x1, x2) => x2.views - x1.views).slice(0, 5);
+        const shortPool = clipsFor(a.id, mi).filter(c => !(slTypes && slTypes.size) || slTypes.has(c.type));
+        const top = [...shortPool].sort((x1, x2) => x2.views - x1.views).slice(0, 5);
         if (!top.length) { s.addText('ยังไม่มีรายคลิปของเดือนนี้', T({ x: x + 0.15, y: 2.85, w: cw - 0.3, h: 0.3, fontSize: 10, color: SL.muted, italic: true })); return; }
         // rows drawn as boxes and text (Google Slides squeezes table columns when it converts)
         s.addText([{ text: '#', options: {} }], T({ x: x + 0.12, y: 2.72, w: 0.3, h: 0.24, fontSize: 8.5, bold: true, color: SL.muted, align: 'center', valign: 'middle' }));
@@ -3098,7 +3094,7 @@ a.cal-row:hover .cal-rt { color: var(--rk); text-decoration: underline; }
     const vaSlide = a => {
       if (!a || !sel(a.platform)) return;
       const all = clipsFor(a.id, mi), filtered = !!(slTypes && slTypes.size);
-      const pool = slideClipsFor(a.id, mi);
+      const pool = filtered ? all.filter(c => slTypes.has(c.type)) : all;
       if (!pool.length) return;
       const sorted = [...pool].sort((x, y) => y.views - x.views), med = median(all.map(c => c.views));
       const tv = all.reduce((x, c) => x + c.views, 0), erAll = tv ? all.reduce((x, c) => x + c.likes + c.comments + c.shares + c.saves, 0) / tv * 100 : 0;
@@ -3162,9 +3158,10 @@ a.cal-row:hover .cal-rt { color: var(--rk); text-decoration: underline; }
       // best videos
       const x1 = 0.45 + pw + 0.15;
       panel(s, x1, py, pw, phh, '⭐ วิดีโอผลงานเด่นที่สุด');
+      const ytPool = clipsFor(a.id, mi).filter(c => !(slTypes && slTypes.size) || slTypes.has(c.type));
       const top = slTypes && slTypes.size
-        ? slideClipsFor(a.id, mi).sort((c1, c2) => c2.views - c1.views).slice(0, 3).map(c => [c.title, fmtOf(c), c.views])
-        : (x2 && x2.top ? x2.top.slice(0, 3) : slideClipsFor(a.id, mi).sort((c1, c2) => c2.views - c1.views).slice(0, 3).map(c => [c.title, fmtOf(c), c.views]));
+        ? [...ytPool].sort((c1, c2) => c2.views - c1.views).slice(0, 3).map(c => [c.title, fmtOf(c), c.views])
+        : (x2 && x2.top ? x2.top.slice(0, 3) : [...ytPool].sort((c1, c2) => c2.views - c1.views).slice(0, 3).map(c => [c.title, fmtOf(c), c.views]));
       if (!top.length) s.addText('ยังไม่มีข้อมูลวิดีโอเด่นของเดือนนี้', T({ x: x1 + 0.2, y: py + 0.75, w: pw - 0.4, h: 0.3, fontSize: 10, color: SL.muted, italic: true }));
       top.forEach((t, j) => {
         const y = py + 0.68 + j * 1.27;
