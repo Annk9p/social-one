@@ -2755,11 +2755,18 @@ a.cal-row:hover .cal-rt { color: var(--rk); text-decoration: underline; }
           const t = String(x[0] || '').trim();
           return mkClip(accId, [t, id, x[2], num(x[3]), num(x[4]), num(x[5]), num(x[6]), num(x[7]), guessType(t), ''], url || undefined);
         }).filter(c => !isNaN(c.posted));
-        const ids = new Set(clips.map(c => c.id));
-        for (let i = CLIPS.length - 1; i >= 0; i--) if (CLIPS[i].acc === accId && ids.has(CLIPS[i].id)) CLIPS.splice(i, 1);
-        CLIPS.push(...clips);
-        new Set(clips.filter(c => c.posted.getFullYear() === 2026).map(c => c.posted.getMonth())).forEach(m2 => setVal(a, 'output', m2, inMonth(accId, m2).length));
-        done.push(`รายคลิป ${clips.length} คลิป (นับจำนวนคลิปของเดือนให้ด้วย)`);
+        // A monthly CSV is a complete snapshot for the selected account + month.
+        // Replace that month entirely so clips deleted from TikTok do not survive
+        // from an older import. Never touch other months or other accounts.
+        const monthClips = clips.filter(c => c.posted.getFullYear() === yy && c.posted.getMonth() === mi);
+        const skipped = clips.length - monthClips.length;
+        for (let i = CLIPS.length - 1; i >= 0; i--) {
+          const old = CLIPS[i];
+          if (old.acc === accId && old.posted.getFullYear() === yy && old.posted.getMonth() === mi) CLIPS.splice(i, 1);
+        }
+        CLIPS.push(...monthClips);
+        setVal(a, 'output', mi, inMonth(accId, mi).length);
+        done.push(`แทนที่ข้อมูลเดือน ${MONTHS[mi]} ทั้งชุดด้วย ${monthClips.length} คลิปจาก CSV${skipped ? ` (ข้าม ${skipped} คลิปที่อยู่นอกเดือนที่เลือก)` : ''}`);
       }
       if (r.kind.k === 'overview') {
         const sumCol = names => { const i = colOf(head, names); return i < 0 ? null : body.reduce((t, x) => t + num(x[i]), 0); };
@@ -3016,8 +3023,7 @@ a.cal-row:hover .cal-rt { color: var(--rk); text-decoration: underline; }
         s.addShape(p.ShapeType.roundRect, { x, y: 2.25, w: cw, h: 4.72, fill: { color: 'FFFFFF' }, line: { color: SL.line, width: 0.75 }, rectRadius: 0.08 });
         icon(s, a.platform, x + 0.12, 2.36, 0.26);
         s.addText(`${{ TikTok: 'TikTok', Facebook: 'FB Reels', Instagram: 'IG Reels' }[a.platform]} Top Ranking`, H({ x: x + 0.45, y: 2.32, w: cw - 0.55, h: 0.34, fontSize: 11, bold: true, valign: 'middle', fit: 'shrink' }));
-        const shortPool = clipsFor(a.id, mi).filter(c => !(slTypes && slTypes.size) || slTypes.has(c.type));
-        const top = [...shortPool].sort((x1, x2) => x2.views - x1.views).slice(0, 5);
+        const top = clipsFor(a.id, mi).sort((x1, x2) => x2.views - x1.views).slice(0, 5);
         if (!top.length) { s.addText('ยังไม่มีรายคลิปของเดือนนี้', T({ x: x + 0.15, y: 2.85, w: cw - 0.3, h: 0.3, fontSize: 10, color: SL.muted, italic: true })); return; }
         // rows drawn as boxes and text (Google Slides squeezes table columns when it converts)
         s.addText([{ text: '#', options: {} }], T({ x: x + 0.12, y: 2.72, w: 0.3, h: 0.24, fontSize: 8.5, bold: true, color: SL.muted, align: 'center', valign: 'middle' }));
@@ -3158,10 +3164,7 @@ a.cal-row:hover .cal-rt { color: var(--rk); text-decoration: underline; }
       // best videos
       const x1 = 0.45 + pw + 0.15;
       panel(s, x1, py, pw, phh, '⭐ วิดีโอผลงานเด่นที่สุด');
-      const ytPool = clipsFor(a.id, mi).filter(c => !(slTypes && slTypes.size) || slTypes.has(c.type));
-      const top = slTypes && slTypes.size
-        ? [...ytPool].sort((c1, c2) => c2.views - c1.views).slice(0, 3).map(c => [c.title, fmtOf(c), c.views])
-        : (x2 && x2.top ? x2.top.slice(0, 3) : [...ytPool].sort((c1, c2) => c2.views - c1.views).slice(0, 3).map(c => [c.title, fmtOf(c), c.views]));
+      const top = x2 && x2.top ? x2.top.slice(0, 3) : clipsFor(a.id, mi).sort((c1, c2) => c2.views - c1.views).slice(0, 3).map(c => [c.title, fmtOf(c), c.views]);
       if (!top.length) s.addText('ยังไม่มีข้อมูลวิดีโอเด่นของเดือนนี้', T({ x: x1 + 0.2, y: py + 0.75, w: pw - 0.4, h: 0.3, fontSize: 10, color: SL.muted, italic: true }));
       top.forEach((t, j) => {
         const y = py + 0.68 + j * 1.27;
