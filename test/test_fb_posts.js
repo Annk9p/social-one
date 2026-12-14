@@ -8,6 +8,10 @@ ctx.UrlFetchApp.fetch = url => {
   if (path === '/111_900/insights' && p.breakdown === 'is_from_ads') return ok({ data: [{ name: 'post_media_view', values: [{ value: 70, is_from_ads: '0' }, { value: 0, is_from_ads: '1' }] }] });
   if (path === '/111_901/insights' && p.breakdown === 'is_from_ads') return ok({ data: [{ name: 'post_media_view', period: 'lifetime', values: [{ value: 40, is_from_ads: '0' }, { value: 160, is_from_ads: '1' }] }] });
   if (/\/insights$/.test(path)) return ok({ data: [{ name: p.metric, values: [] }] });
+  if (path === '/111/ads_posts') return ok({ data: [
+    { id: '111_950', is_published: false, created_time: '2026-10-10T03:00:00+0000', reactions: { summary: { total_count: 5 } }, comments: { summary: { total_count: 1 } }, shares: { count: 2 } },
+    { id: '111_951', is_published: false, created_time: '2026-09-10T03:00:00+0000', reactions: { summary: { total_count: 50 } } },
+    { id: '111_901', is_published: true, created_time: '2026-10-06T03:00:00+0000', reactions: { summary: { total_count: 99 } } }] });
   if (path === '/111/video_reels') return ok({ data: [{ id: 'r1', post_id: '111_900', description: 'Reel รีวิว', created_time: '2026-10-05T03:00:00+0000', permalink_url: '/reel/r1', picture: 'https://scontent.example/r1.jpg', length: 41.6, likes: { summary: { total_count: 4 } }, comments: { summary: { total_count: 1 } } }] });
   if (path === '/111/posts') {
     if (/attachments/.test(p.fields)) return ok({ data: [
@@ -46,5 +50,6 @@ t('view metric fallback remembered', props.FB_POST_METRIC === 'post_impressions'
 const m = d.accounts['fb-eloop'].monthly;
 t('output still counts Reels only', m.output[9] === 1, m.output);
 t('posts_all counts every post', m.posts_all[9] === 5, m.posts_all);
-t('format version saved', props['FB_FMT_fb-eloop'] === '9');
+t('format version saved', props['FB_FMT_fb-eloop'] === '10');
+t('interactions add ad-only posts of the month (published ones not twice)', m.inter[9] === 13 && m.inter[8] === 50 && JSON.parse(props['FB_DEBUG_inter_fb-eloop']).interactions.adPosts === 2, [m.inter[9], props['FB_DEBUG_inter_fb-eloop']]);
 console.log(`${pass} passed, ${fail} failed`);

@@ -714,7 +714,7 @@ var FB_METRICS = [
   { key: 'unfollows', names: ['page_daily_unfollows_unique', 'page_fan_removes_unique'] },
   { key: 'eng', names: ['page_post_engagements'] }, // includes clicks; kept for reference only
 ];
-var FB_FMT = '9'; // 9: Reels use Business Suite Views (organic, from their post), plays kept; 8: post views are organic only (total in views_total); 7: post views in smaller batches, stale Reel copies dropped; 6: a Reel's twin video post is not counted twice; 5: every post format, not only Reels // bump when the way numbers are counted changes: next sync re-pulls the whole year
+var FB_FMT = '10'; // 10: interactions include ad-only posts; 9: Reels use Business Suite Views (organic, from their post), plays kept; 8: post views are organic only (total in views_total); 7: post views in smaller batches, stale Reel copies dropped; 6: a Reel's twin video post is not counted twice; 5: every post format, not only Reels // bump when the way numbers are counted changes: next sync re-pulls the whole year
 var FB_REEL_VIEW_METRICS = ['blue_reels_play_count', 'fb_reels_total_plays', 'total_video_views'];
 
 function fbGraph_(path, params, token) {
@@ -998,11 +998,13 @@ function fbReels_(pid, pt, start) {
 
 /** Content interactions per month (reactions + comments + shares) of the posts and Reels published that month. */
 function fbPostInter_(pid, pt, start, end, acc) {
-  var out = {}, seen = {}, stat = { posts: 0, postInter: 0, reels: 0, reelInter: 0, reelsAlsoPosts: 0 };
+  var out = {}, seen = {}, stat = { posts: 0, postInter: 0, reels: 0, reelInter: 0, reelsAlsoPosts: 0, adPosts: 0, adInter: 0 };
   var since = Math.floor(start.getTime() / 1000), until = Math.floor(end.getTime() / 1000) + 86400;
   var sumOf = function (x) { return (x && x.summary && x.summary.total_count) || 0; };
-  var pages = function (path, fields, each) {
-    var r = fbGraph_(path, { fields: fields, since: since, until: until, limit: 100 }, pt);
+  var pages = function (path, fields, each, extra) {
+    var q = { fields: fields, since: since, until: until, limit: 100 };
+    Object.keys(extra || {}).forEach(function (k) { q[k] = extra[k]; });
+    var r = fbGraph_(path, q, pt);
     for (var guard = 0; guard < 60; guard++) {
       (r.data || []).forEach(each);
       if (!(r.paging && r.paging.next)) break;
@@ -1017,6 +1019,17 @@ function fbPostInter_(pid, pt, start, end, acc) {
     fbTwinKeys_(p.message, p.created_time).forEach(function (k) { seen['t|' + k] = true; });
     out[ym] = (out[ym] || 0) + n; stat.posts++; stat.postInter += n;
   });
+  // ad-only posts (made in Ads Manager, never shown on the Page) are content too: Business Suite's "Content interactions" counts them
+  try {
+    pages(pid + '/ads_posts', 'id,is_published,created_time,reactions.summary(total_count).limit(0),comments.summary(total_count).limit(0),shares', function (p) {
+      if (p.is_published !== false || seen[p.id] || seen[String(p.id).split('_').pop()]) return; // published ones are already counted above
+      var c = new Date(p.created_time);
+      if (c < start || c.getTime() >= (end.getTime() + 86400000)) return;
+      var ym = Utilities.formatDate(c, TZ, 'yyyy-MM'), n = sumOf(p.reactions) + sumOf(p.comments) + ((p.shares && p.shares.count) || 0);
+      seen[p.id] = true;
+      out[ym] = (out[ym] || 0) + n; stat.adPosts++; stat.adInter += n;
+    }, { include_inline_create: true });
+  } catch (e) { if (e.fbCode === 190) throw e; log_('facebook', acc, 'warn', 'นับ interactions ของโพสต์โฆษณาไม่ได้: ' + e.message); }
   try {
     pages(pid + '/video_reels', 'id,post_id,description,created_time,likes.summary(total_count).limit(0),comments.summary(total_count).limit(0)', function (v) {
       if (new Date(v.created_time) < start) return;
