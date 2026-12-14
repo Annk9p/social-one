@@ -11,7 +11,7 @@
 var TABS = {
   daily: ['date', 'account', 'views', 'likes', 'comments', 'shares', 'pv', 'net_followers', 'followers', 'minutes_watched', 'subs_gained', 'subs_lost', 'source', 'updated_at', 'interactions', 'views_total', 'minutes_total', 'net_growth', 'file_kind'],
   monthly: ['month', 'account', 'key', 'value', 'source', 'updated_at'],
-  clips: ['account', 'id', 'title', 'url', 'posted', 'views', 'likes', 'comments', 'shares', 'saves', 'type', 'product', 'boosted', 'source', 'updated_at', 'format', 'thumb', 'duration', 'removed'],
+  clips: ['account', 'id', 'title', 'url', 'posted', 'views', 'likes', 'comments', 'shares', 'saves', 'type', 'product', 'boosted', 'source', 'updated_at', 'format', 'thumb', 'duration', 'removed', 'views_total'],
   yt_top: ['month', 'account', 'rank', 'video_id', 'title', 'format', 'views'],
   yt_channel: ['account', 'as_of', 'channel_title', 'channel_id', 'subscribers', 'long_hours_365', 'shorts_views_90'],
   audience: ['account', 'as_of', 'kind', 'label', 'value'],
@@ -696,7 +696,7 @@ var FB_METRICS = [
   { key: 'unfollows', names: ['page_daily_unfollows_unique', 'page_fan_removes_unique'] },
   { key: 'eng', names: ['page_post_engagements'] }, // includes clicks; kept for reference only
 ];
-var FB_FMT = '7'; // 7: post views in smaller batches, stale Reel copies dropped; 6: a Reel's twin video post is not counted twice; 5: every post format, not only Reels // bump when the way numbers are counted changes: next sync re-pulls the whole year
+var FB_FMT = '8'; // 8: post views are organic only (total in views_total); 7: post views in smaller batches, stale Reel copies dropped; 6: a Reel's twin video post is not counted twice; 5: every post format, not only Reels // bump when the way numbers are counted changes: next sync re-pulls the whole year
 var FB_REEL_VIEW_METRICS = ['blue_reels_play_count', 'fb_reels_total_plays', 'total_video_views'];
 
 function fbGraph_(path, params, token) {
@@ -1047,7 +1047,43 @@ function fbFeedPosts_(acc, pid, pt, start, end) {
     });
   }
   if (metric) PROPS.setProperty('FB_POST_METRIC', metric);
+  fbPostOrganic_(acc, posts, pt);
   return posts;
+}
+
+/** Organic views per post (the "Organic" filter in Meta Business Suite): post_media_view split by is_from_ads.
+ *  One small request per post, sent 25 at a time. Sets p.organic (null when Meta gives no split) and p.paid. */
+function fbPostOrganic_(acc, posts, pt) {
+  var sample = null, ok = 0, failed = 0;
+  for (var i = 0; i < posts.length; i += 25) {
+    var batch = posts.slice(i, i + 25);
+    var reqs = batch.map(function (p) {
+      return { url: 'https://graph.facebook.com/' + FB_V + '/' + p.id + '/insights?' + qs_({ metric: 'post_media_view', breakdown: 'is_from_ads', access_token: pt }), muteHttpExceptions: true };
+    });
+    var res = UrlFetchApp.fetchAll ? UrlFetchApp.fetchAll(reqs) : reqs.map(function (q) { return UrlFetchApp.fetch(q.url, q); });
+    batch.forEach(function (p, j) {
+      p.organic = null; p.paid = null;
+      var body = {};
+      try { body = JSON.parse(res[j].getContentText() || '{}'); } catch (e) { /* not JSON */ }
+      if (body.error) { failed++; if (!sample) sample = { error: String(body.error.message).slice(0, 200) }; if (body.error.code === 190) throw Object.assign(new Error('Facebook: ' + body.error.message), { fbCode: 190 }); return; }
+      var org = 0, paid = 0, split = false;
+      (body.data || []).forEach(function (d) {
+        (d.values || []).forEach(function (v) {
+          if (v.is_from_ads != null) {
+            var n = fbNum_(v.value), isAd = String(v.is_from_ads) === '1' || String(v.is_from_ads).toLowerCase() === 'true';
+            if (isAd) paid += n; else org += n;
+            split = true;
+          } else {
+            var o = fbOrganic_(v.value);
+            if (o != null) { org += o; paid += Math.max(0, fbNum_(v.value) - o); split = true; }
+          }
+        });
+      });
+      if (!sample || sample.error) sample = { id: p.id, data: (body.data || []).slice(0, 1).map(function (d) { return { name: d.name, values: (d.values || []).slice(0, 3) }; }) };
+      if (split) { p.organic = org; p.paid = paid; ok++; }
+    });
+  }
+  igDebug_(acc, 'fbpost_organic', { posts: posts.length, split: ok, failed: failed, sample: sample });
 }
 
 function syncFacebook_(acc, full) { var a = arguments; return locked_(function () { return syncFacebookImpl_.apply(null, a); }, 240000); }
@@ -1142,7 +1178,10 @@ function syncFacebookImpl_(acc, full) {
         if (!row) { row = { account: acc, id: p.id, type: ttGuessType(title), product: '', boosted: false }; clips.push(row); cIdx[key] = row; }
         row.title = title; row.url = p.permalink_url || '';
         row.posted = Utilities.formatDate(new Date(p.created_time), TZ, 'yyyy-MM-dd HH:mm');
-        if (p.views !== '' && p.views != null) row.views = p.views; else if (row.views == null || row.views === '') row.views = 0;
+        if (p.views !== '' && p.views != null) row.views_total = p.views;
+        // the team counts organic views (Business Suite "Organic"); the total including ads stays in views_total
+        if (p.organic != null) { row.views = p.organic; row.boosted = p.paid > 0; }
+        else if (p.views !== '' && p.views != null) row.views = p.views; else if (row.views == null || row.views === '') row.views = 0;
         row.likes = p.reactions && p.reactions.summary ? p.reactions.summary.total_count : '';
         row.comments = p.comments && p.comments.summary ? p.comments.summary.total_count : '';
         row.shares = p.shares ? p.shares.count : 0; row.saves = '';

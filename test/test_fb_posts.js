@@ -5,6 +5,7 @@ const ok = o => ({ getResponseCode: () => 200, getContentText: () => JSON.string
 const err = m => ({ getResponseCode: () => 400, getContentText: () => JSON.stringify({ error: { message: m, code: 100 } }) });
 ctx.UrlFetchApp.fetch = url => {
   const u = new URL(url), p = Object.fromEntries(u.searchParams), path = u.pathname.replace('/v23.0', '');
+  if (path === '/111_901/insights' && p.breakdown === 'is_from_ads') return ok({ data: [{ name: 'post_media_view', period: 'lifetime', values: [{ value: 40, is_from_ads: '0' }, { value: 160, is_from_ads: '1' }] }] });
   if (/\/insights$/.test(path)) return ok({ data: [{ name: p.metric, values: [] }] });
   if (path === '/111/video_reels') return ok({ data: [{ id: 'r1', post_id: '111_900', description: 'Reel รีวิว', created_time: '2026-10-05T03:00:00+0000', permalink_url: '/reel/r1', picture: 'https://scontent.example/r1.jpg', length: 41.6, likes: { summary: { total_count: 4 } }, comments: { summary: { total_count: 1 } } }] });
   if (path === '/111/posts') {
@@ -33,7 +34,9 @@ const d = JSON.parse(ctx.doGet({ parameter: {} }).text), c = d.clips.filter(x =>
 const f = id => c.find(x => x.id === id) || {};
 t('reel stored once as Reel; old copy of its own post dropped', f('r1').format === 'Reel' && !ctx.readTable_('clips').some(x => x.id === '111_900'), c.map(x => [x.id, x.format]));
 t('reel twin video post (own id, same text and minute) dropped', !ctx.readTable_('clips').some(r => r.id === '111_905'), c.map(x => [x.id, x.format]));
-t('photo post with counts and views', f('111_901').format === 'รูปภาพ' && f('111_901').likes === 12 && f('111_901').shares === 3 && f('111_901').title === 'รูปสินค้าใหม่' && f('111_901').views > 0, f('111_901'));
+t('photo post with counts and organic views', f('111_901').format === 'รูปภาพ' && f('111_901').likes === 12 && f('111_901').shares === 3 && f('111_901').title === 'รูปสินค้าใหม่' && f('111_901').views === 40 && f('111_901').boosted === true, f('111_901'));
+t('total views incl. ads kept in the sheet', ctx.readTable_('clips').find(r => r.id === '111_901').views_total > 40);
+t('post without a split keeps total views', f('111_902').views > 0 && !f('111_902').boosted, f('111_902'));
 t('album, link, text formats', f('111_902').format === 'อัลบั้ม' && f('111_903').format === 'ลิงก์' && f('111_904').format === 'ข้อความ', c.map(x => [x.id, x.format]));
 t('thumbnails and reel length stored', f('r1').thumb === 'https://scontent.example/r1.jpg' && f('r1').duration === 42 && f('111_901').thumb === 'https://scontent.example/901.jpg' && f('111_902').thumb === '', [f('r1'), f('111_901')]);
 t('post deleted on the Page is hidden', !f('111_999').id && ctx.readTable_('clips').some(r => r.id === '111_999' && r.removed), c.map(x => x.id));
@@ -41,5 +44,5 @@ t('view metric fallback remembered', props.FB_POST_METRIC === 'post_impressions'
 const m = d.accounts['fb-eloop'].monthly;
 t('output still counts Reels only', m.output[9] === 1, m.output);
 t('posts_all counts every post', m.posts_all[9] === 5, m.posts_all);
-t('format version saved', props['FB_FMT_fb-eloop'] === '7');
+t('format version saved', props['FB_FMT_fb-eloop'] === '8');
 console.log(`${pass} passed, ${fail} failed`);
