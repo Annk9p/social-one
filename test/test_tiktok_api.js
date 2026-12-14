@@ -29,7 +29,7 @@ const post = b => JSON.parse(ctx.doPost({ postData: { contents: JSON.stringify(b
 ctx.setup(); post({ api: 'setpass', newPass: 'secret12' }); const P = 'secret12';
 // file data already there: a day in November and clip 7001 with more saves but fewer views
 ctx.writeTable_('daily', [{ date: '2026-11-01', account: 'tt-moov', views: 100, likes: 5, comments: 0, shares: 0, source: 'tiktok-file' }]);
-ctx.writeTable_('clips', [{ account: 'tt-moov', id: '7001', title: 'เดิมจากไฟล์', url: 'https://www.tiktok.com/@moovthailand/video/7001', posted: '2026-11-03 12:00', views: 50, likes: 40, comments: 1, shares: 0, saves: 7, type: 'แกะกล่อง', source: 'tiktok-file' }]);
+ctx.writeTable_('clips', [{ account: 'tt-moov', id: '7001', title: 'เดิมจากไฟล์', url: 'https://www.tiktok.com/@moovthailand/video/7001', posted: '2026-11-03 12:00', views: 50, likes: 40, comments: 1, shares: 0, saves: 7, type: 'แกะกล่อง', source: 'tiktok-file' }, { account: 'tt-moov', id: '7009', title: 'คลิปโปรโมตไลฟ์ที่ลบแล้ว', url: 'https://www.tiktok.com/@moovthailand/video/7009', posted: '2026-11-05 20:00', views: 30, likes: 1, comments: 0, shares: 0, saves: 0, type: 'โปรโมตไลฟ์', source: 'tiktok-file' }]);
 t('connect needs key', /กุญแจ TikTok/.test(post({ api: 'ttconnect', pass: P, acc: 'tt-moov' }).error));
 t('bad key rejected', !post({ api: 'ttapp', pass: P, clientKey: 'bad key!', secret: 's', redirect: 'https://script.google.com/macros/s/X/exec' }).ok);
 t('save key', post({ api: 'ttapp', pass: P, clientKey: 'awabc123def456', secret: 'shh', redirect: 'https://script.google.com/macros/s/X/exec' }).ok);
@@ -48,6 +48,8 @@ const c7001 = d.clips.find(x => x.id === '7001'), c7002 = d.clips.find(x => x.id
 t('existing clip: larger counts kept, saves and team type kept', c7001.views === 900 && c7001.likes === 40 && c7001.saves === 7 && c7001.type === 'แกะกล่อง', c7001);
 t('new clip added with handle url', c7002 && c7002.title === 'คลิปใหม่ รีวิวฟิล์ม' && c7002.url === 'https://www.tiktok.com/@moovthailand/video/7002' && c7002.saves === null, c7002);
 t('cover image and duration stored', c7002.thumb === 'https://p16.tiktokcdn.com/c7002.jpg' && c7002.duration === 37 && c7001.thumb === '' && c7001.duration === null, [c7001, c7002]);
+t('clip deleted on TikTok is hidden from the site', !d.clips.some(x => x.id === '7009'), d.clips.map(x => x.id));
+t('deleted clip stays in the sheet with a removed time', ctx.readTable_('clips').some(r => r.id === '7009' && r.removed));
 t('no 2025 clip', !d.clips.some(x => x.id === '6001'));
 const m = d.accounts['tt-moov'].monthly;
 t('november views from the file stay (not zeroed by follower snapshot)', m.views[10] === 100, m.views);

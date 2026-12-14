@@ -26,6 +26,7 @@ ctx.UrlFetchApp.fetch = url => {
 let pass = 0, fail = 0; const t = (n, c, x) => { if (c) pass++; else { fail++; console.log('FAIL', n, JSON.stringify(x)); } };
 ctx.setup();
 Object.assign(props, { 'FB_PT_fb-eloop': 'pt1', 'FB_PAGE_fb-eloop': '111', 'FB_TITLE_fb-eloop': 'Orsen & Eloop Thailand', 'FB_FMT_fb-eloop': '4', 'LAST_OK_fb-eloop': '2026-11-19 06:00' });
+ctx.writeTable_('clips', [{ account: 'fb-eloop', id: '111_999', title: 'โพสต์ที่ลบไปแล้ว', posted: '2026-10-09 10:00', views: 5, format: 'รูปภาพ', source: 'facebook-api' }]);
 ctx.syncFacebook_('fb-eloop', false); // format version bump forces a full year
 const d = JSON.parse(ctx.doGet({ parameter: {} }).text), c = d.clips.filter(x => x.acc === 'fb-eloop');
 const f = id => c.find(x => x.id === id) || {};
@@ -33,6 +34,7 @@ t('reel stored once as Reel', f('r1').format === 'Reel' && !c.some(x => x.id ===
 t('photo post with counts and views', f('111_901').format === 'รูปภาพ' && f('111_901').likes === 12 && f('111_901').shares === 3 && f('111_901').title === 'รูปสินค้าใหม่' && f('111_901').views > 0, f('111_901'));
 t('album, link, text formats', f('111_902').format === 'อัลบั้ม' && f('111_903').format === 'ลิงก์' && f('111_904').format === 'ข้อความ', c.map(x => [x.id, x.format]));
 t('thumbnails and reel length stored', f('r1').thumb === 'https://scontent.example/r1.jpg' && f('r1').duration === 42 && f('111_901').thumb === 'https://scontent.example/901.jpg' && f('111_902').thumb === '', [f('r1'), f('111_901')]);
+t('post deleted on the Page is hidden', !f('111_999').id && ctx.readTable_('clips').some(r => r.id === '111_999' && r.removed), c.map(x => x.id));
 t('view metric fallback remembered', props.FB_POST_METRIC === 'post_impressions');
 const m = d.accounts['fb-eloop'].monthly;
 t('output still counts Reels only', m.output[9] === 1, m.output);

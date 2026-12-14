@@ -793,7 +793,11 @@
     "เพราะโหลดข้อมูลใหม่ไม่สำเร็จ (": "because new data couldn't be loaded (",
     "กดปุ่มรีเฟรชข้อมูลเพื่อลองอีกครั้ง": "press Refresh data to try again",
     "ประสิทธิภาพแยกตามแพลตฟอร์มและแบรนด์": "performance by platform and brand",
-    "และจำนวนโพสต์ของแต่ละบัญชี": "and post count for each account"
+    "และจำนวนโพสต์ของแต่ละบัญชี": "and post count for each account",
+    "ประเภทคลิปในสไลด์": "clip types in the slides",
+    "ทุกหน้าที่มีรายการคลิป (Short VDO: จำนวนคลิป วิวรวม และ Top 5 · Video Analysis · วิดีโอเด่น YouTube) ใช้เฉพาะประเภท": "every slide with a clip list (Short VDO: clips, total views and Top 5 · Video Analysis · YouTube top videos) uses only types",
+    "บัญชีที่ไม่มีคลิปประเภทนี้จะไม่มีหน้า Video Analysis": "accounts without these types get no Video Analysis page",
+    "ใช้คลิปทุกประเภท": "all clip types are used"
     };
   const EXACT_ONLY = new Set(["จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส.", "อา."]);
   const TH = /[฀-๿]/;

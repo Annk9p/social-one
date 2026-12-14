@@ -1709,7 +1709,7 @@ a.cal-row:hover .cal-rt { color: var(--rk); text-decoration: underline; }
       <div class="sl-pick-lbl" id="sl-pick-lbl">แพลตฟอร์มที่จะใส่ในสไลด์ <small>เลือกได้หลายแพลตฟอร์ม</small></div>
       <div class="rk-chips" id="sl-plats"></div>
       <p class="sl-pick-note" id="sl-plats-note"></p>
-      <div class="sl-pick-lbl" style="margin-top:12px" id="sl-types-lbl">ประเภทคลิปใน Video Analysis <small>เลือกได้หลายประเภท · ไม่เลือก = ทุกประเภท</small></div>
+      <div class="sl-pick-lbl" style="margin-top:12px" id="sl-types-lbl">ประเภทคลิปในสไลด์ <small>เลือกได้หลายประเภท · ไม่เลือก = ทุกประเภท</small></div>
       <div class="rk-chips" id="sl-types" role="group" aria-labelledby="sl-types-lbl"></div>
       <p class="sl-pick-note" id="sl-types-note"></p>
     </div>
@@ -1730,7 +1730,7 @@ a.cal-row:hover .cal-rt { color: var(--rk); text-decoration: underline; }
   </div>
 </div>
 
-<script src="assets/i18n.js?v=12"></script>
+<script src="assets/i18n.js?v=13"></script>
 <script>
 (function () {
   const MONTHS = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
@@ -2458,7 +2458,8 @@ a.cal-row:hover .cal-rt { color: var(--rk); text-decoration: underline; }
     clips.forEach(c => { const t = c.type || 'อื่นๆ', x = by[t] = by[t] || { n: 0, v: 0, er: 0 }; x.n++; x.v += c.views || 0; x.er += c.er || 0; });
     return Object.entries(by).filter(([, x]) => x.n >= 2).map(([t, x]) => ({ t, n: x.n, avg: x.v / x.n, er: x.er / x.n }));
   }
-  function draftUpdate(p) {
+  // keep: optional clip filter (the slides panel's clip types); the report page uses every clip
+  function draftUpdate(p, keep = () => true) {
     const mi = repMonth, lines = [];
     ACCOUNTS.filter(a => a.platform === p && brandOk(a)).forEach(a => {
       const v = valAt(a, 'views', mi);
@@ -2474,14 +2475,14 @@ a.cal-row:hover .cal-rt { color: var(--rk); text-decoration: underline; }
       const awt = valAt(a, 'awt', mi);
       if (awt != null) parts.push(`ดูเฉลี่ย ${pct(awt, 1)} ของคลิป`);
       lines.push(`- ${a.name}: ${parts.join(' · ')}`);
-      const clips = clipsFor(a.id, mi).sort((x, y) => y.views - x.views);
+      const clips = clipsFor(a.id, mi).filter(keep).sort((x, y) => y.views - x.views);
       if (clips[0]) lines.push(`  คลิปเด่น "${shortT(clips[0].title, 60)}" ${fmtC(clips[0].views)} วิว (${clips[0].type || 'ไม่ระบุประเภท'})`);
       const ts = typeStats(clips).sort((x, y) => y.avg - x.avg);
       if (ts.length > 1) lines.push(`  ประเภทที่ได้วิวเฉลี่ยสูงสุด: ${ts[0].t} ${fmtC(ts[0].avg)}/คลิป (${ts[0].n} คลิป) · ต่ำสุด: ${ts[ts.length - 1].t} ${fmtC(ts[ts.length - 1].avg)}/คลิป`);
     });
     return lines.join('\n');
   }
-  function draftNext(p) {
+  function draftNext(p, keep = () => true) {
     const mi = repMonth, lines = [];
     ACCOUNTS.filter(a => a.platform === p && brandOk(a)).forEach(a => {
       a.metrics.filter(m => m.target).forEach(m => {
@@ -2490,11 +2491,11 @@ a.cal-row:hover .cal-rt { color: var(--rk); text-decoration: underline; }
         if (m.kind === 'sum') {
           if (e.needPerMonth > 0) lines.push(`- ${a.name} ${m.label}: ต้องทำเฉลี่ย ${fmtC(e.needPerMonth)}/เดือน ในเดือนที่เหลือ (${m.data[mi] == null ? 'เดือนนี้ยังไม่มีข้อมูล' : 'เดือนนี้ได้ ' + fmtC(m.data[mi])}) เพื่อให้ถึงเป้า ${fmtC(m.target)}`);
         } else {
-          const best = typeStats(clipsFor(a.id, mi)).sort((x, y) => y.er - x.er)[0];
+          const best = typeStats(clipsFor(a.id, mi).filter(keep)).sort((x, y) => y.er - x.er)[0];
           lines.push(`- ${a.name} ${m.label} เฉลี่ย ${pct(e.avg, 2)} ต่ำกว่าเป้า ${pct(m.target, 2)}${best ? ` · เพิ่มคอนเทนต์ประเภท "${best.t}" ที่ ER เฉลี่ยสูงสุดเดือนนี้ (${pct(best.er, 2)})` : ' · เพิ่มคลิปที่ชวนคอมเมนต์และแชร์'}`);
         }
       });
-      const ts = typeStats(clipsFor(a.id, mi)).sort((x, y) => y.avg - x.avg);
+      const ts = typeStats(clipsFor(a.id, mi).filter(keep)).sort((x, y) => y.avg - x.avg);
       if (ts.length > 1) lines.push(`- ${a.name}: ต่อยอดคอนเทนต์ประเภท "${ts[0].t}" (วิวเฉลี่ย ${fmtC(ts[0].avg)}/คลิป) และทบทวนประเภท "${ts[ts.length - 1].t}" ที่วิวเฉลี่ยต่ำสุด`);
       const out = valAt(a, 'output', mi), prev = valAt(a, 'output', mi - 1);
       if (out != null && prev && out < prev * 0.75) lines.push(`- ${a.name}: จำนวนคลิปลดลงจาก ${fmt(prev)} เหลือ ${fmt(out)} คลิป วางแผนให้กลับมาใกล้ระดับเดิม`);
@@ -2843,7 +2844,7 @@ a.cal-row:hover .cal-rt { color: var(--rk); text-decoration: underline; }
     [...slTypes].forEach(t => { if (!types.includes(t)) slTypes.delete(t); });
     $('#sl-types').innerHTML = `<button class="rk-chip" type="button" data-sltype="*" aria-pressed="${!slTypes.size}"><span>ทุกประเภท</span><span class="n">${clips.length}</span></button>`
       + types.map(t => `<button class="rk-chip" type="button" data-sltype="${esc(t)}" aria-pressed="${slTypes.has(t)}"${cnt(t) || slTypes.has(t) ? '' : ' disabled'}><span>${esc(t)}</span><span class="n">${cnt(t)}</span></button>`).join('');
-    $('#sl-types-note').textContent = slTypes.size ? `Video Analysis เลือกคลิปวิวสูงสุดและต่ำสุดจากประเภท ${[...slTypes].join(', ')} · บัญชีที่ไม่มีคลิปประเภทนี้จะไม่มีหน้า Video Analysis` : 'Video Analysis เลือกคลิปวิวสูงสุดและต่ำสุดจากทุกประเภท';
+    $('#sl-types-note').textContent = slTypes.size ? `ทุกหน้าที่มีรายการคลิป (Short VDO: จำนวนคลิป วิวรวม และ Top 5 · Video Analysis · วิดีโอเด่น YouTube) ใช้เฉพาะประเภท ${[...slTypes].join(', ')} · บัญชีที่ไม่มีคลิปประเภทนี้จะไม่มีหน้า Video Analysis` : 'ใช้คลิปทุกประเภท';
   }
   function renderSlPlats() {
     const all = platforms();
@@ -2925,6 +2926,10 @@ a.cal-row:hover .cal-rt { color: var(--rk); text-decoration: underline; }
     const brands = ['Eloop', 'Moov'].filter(b => repBrand === 'all' || b === repBrand);
     const acc = (b, p) => ACCOUNTS.find(a => a.brand === b && a.platform === p);
     const sel = pl => !slPlats || slPlats.has(pl);
+    // clip types picked in the panel apply to every clip list in the deck
+    const typeOn = !!(slTypes && slTypes.size), typeOk = c => !typeOn || slTypes.has(c.type);
+    const deckClips = (id, m) => clipsFor(id, m).filter(typeOk);
+    const typeTxt = typeOn ? `ประเภท ${[...slTypes].join(', ')}` : '';
     const IMG = {};
     await Promise.all([['frame', 'assets/deck/frame-bg.png'], ['circuit', 'assets/deck/circuit.png'], ['ai', 'assets/deck/section-ai.png'], ['net', 'assets/deck/section-network.png'], ['nine', 'assets/deck/logo-9plus.png']]
       .map(async ([k, src]) => { IMG[k] = await imgRaw(src); }));
@@ -2955,7 +2960,8 @@ a.cal-row:hover .cal-rt { color: var(--rk); text-decoration: underline; }
     };
     const slide = (kind = 'content') => { count++; const s = p.addSlide(); s.background = { color: 'FFFFFF' }; if (kind === 'content') frame(s); return s; };
     const brandLogo = (s, b) => { if (IMG[b]) s.addImage({ data: IMG[b], x: 8.55, y: 0.11, w: 1.0, h: 1.0 }); };
-    const sub = (s, t) => s.addText(t, H({ x: 0.66, y: 0.72, w: 7.8, h: 0.34, fontSize: 13, color: '333333', valign: 'middle' }));
+    // long subtitles (e.g. with the picked clip types) get a smaller font so they stay on one line
+    const sub = (s, t) => s.addText(t, H({ x: 0.66, y: 0.72, w: 7.8, h: 0.34, fontSize: t.length > 100 ? 10 : t.length > 80 ? 11.5 : 13, color: '333333', valign: 'middle' }));
     const icon = (s, pl, x, y, size = 0.3) => { if (IMG[pl]) s.addImage({ data: IMG[pl], x, y, w: size, h: size }); };
     // title with one red part, e.g. "KPI " + "2026" + " | สรุปผลเดือน ต.ค."
     const title = (s, parts, size = 26) => s.addText(parts.map(([t, red]) => ({ text: t, options: { color: red ? SL.red : SL.ink } })), H({ x: 0.66, y: 0.2, w: 7.8, h: 0.56, fontSize: size, bold: true, valign: 'middle' }));
@@ -2990,12 +2996,18 @@ a.cal-row:hover .cal-rt { color: var(--rk); text-decoration: underline; }
       if (!plats.length) return;
       const s = slide();
       title(s, [[`สรุปผลเดือน ${mTh}`, 0]]);
-      sub(s, `การเผยแพร่คอนเทนต์ Short VDO (${plats.map(a => a.platform === 'TikTok' ? 'TikTok' : a.platform + ' Reels').join(' / ')})`);
+      sub(s, `การเผยแพร่คอนเทนต์ Short VDO (${plats.map(a => a.platform === 'TikTok' ? 'TikTok' : a.platform + ' Reels').join(' / ')})${typeOn ? ` · ${typeTxt}` : ''}`);
       brandLogo(s, b);
       const lab = a => a.platform === 'TikTok' ? 'TikTok VDO' : `${a.platform} Reels`;
       // left: counts and total views
       panel(s, 0.45, 1.62, 4.35, 5.5, '📊 ผลการดำเนินงาน & ยอดการเข้าถึง');
-      const out = a => mData(a, 'output');
+      // with clip types picked, counts and views come from the matching clips only
+      const out = a => typeOn ? Object.assign([], { [mi]: deckClips(a.id, mi).length }) : mData(a, 'output');
+      const viewsOf = a => {
+        if (!typeOn) return uploadViews(a.id, mi);
+        const sum = m2 => deckClips(a.id, m2).reduce((t, c) => t + c.views, 0), v = sum(mi), pv = mi > 0 ? sum(mi - 1) : 0;
+        return v ? { v, mom: pv ? momOf(v, pv) : null } : null;
+      };
       s.addShape(p.ShapeType.roundRect, { x: 0.65, y: 2.25, w: 3.95, h: 0.42 + plats.length * 0.27, fill: { color: SL.soft }, line: { color: SL.soft }, rectRadius: 0.08 });
       s.addText([...plats.map(a => ({ text: `${lab(a)}: `, options: { bold: true, bullet: { indent: 12 } } }))].flatMap((r, i) => [r, { text: `${fmt(out(plats[i])[mi])} Clips`, options: { breakLine: true } }])
         .concat([{ text: '*จำนวนต่างกันเนื่องจากรูปแบบสื่อของแต่ละแพลตฟอร์ม', options: { fontSize: 9, color: SL.muted } }]),
@@ -3005,7 +3017,7 @@ a.cal-row:hover .cal-rt { color: var(--rk); text-decoration: underline; }
       y += 0.38;
       const ch = Math.min(0.9, (6.6 - y - 0.1) / plats.length - 0.1);
       plats.forEach(a => {
-        const uv = uploadViews(a.id, mi), n = out(a)[mi];
+        const uv = viewsOf(a), n = out(a)[mi];
         s.addShape(p.ShapeType.roundRect, { x: 0.65, y, w: 3.95, h: ch, fill: { color: 'FFFFFF' }, line: { color: SL.line, width: 0.75 }, rectRadius: 0.1 });
         icon(s, a.platform, 0.8, y + 0.14, 0.32);
         s.addText([{ text: a.platform, options: { bold: true, fontSize: 13, breakLine: true } }, { text: `${fmt(n)} Clips`, options: { fontSize: 9.5, color: SL.muted } }], T({ x: 1.2, y: y + 0.1, w: 1.4, h: ch - 0.2, valign: 'middle' }));
@@ -3023,7 +3035,7 @@ a.cal-row:hover .cal-rt { color: var(--rk); text-decoration: underline; }
         s.addShape(p.ShapeType.roundRect, { x, y: 2.25, w: cw, h: 4.72, fill: { color: 'FFFFFF' }, line: { color: SL.line, width: 0.75 }, rectRadius: 0.08 });
         icon(s, a.platform, x + 0.12, 2.36, 0.26);
         s.addText(`${{ TikTok: 'TikTok', Facebook: 'FB Reels', Instagram: 'IG Reels' }[a.platform]} Top Ranking`, H({ x: x + 0.45, y: 2.32, w: cw - 0.55, h: 0.34, fontSize: 11, bold: true, valign: 'middle', fit: 'shrink' }));
-        const top = clipsFor(a.id, mi).sort((x1, x2) => x2.views - x1.views).slice(0, 5);
+        const top = deckClips(a.id, mi).sort((x1, x2) => x2.views - x1.views).slice(0, 5);
         if (!top.length) { s.addText('ยังไม่มีรายคลิปของเดือนนี้', T({ x: x + 0.15, y: 2.85, w: cw - 0.3, h: 0.3, fontSize: 10, color: SL.muted, italic: true })); return; }
         // rows drawn as boxes and text (Google Slides squeezes table columns when it converts)
         s.addText([{ text: '#', options: {} }], T({ x: x + 0.12, y: 2.72, w: 0.3, h: 0.24, fontSize: 8.5, bold: true, color: SL.muted, align: 'center', valign: 'middle' }));
@@ -3085,8 +3097,8 @@ a.cal-row:hover .cal-rt { color: var(--rk); text-decoration: underline; }
       }
       // right: key insights (team text, or the system draft)
       panel(s, 7.4, 1.62, 5.5, 5.5, '👁 Key Insights');
-      const up = fitBox(noteVal(`okr-${pl}-update`) || draftUpdate(pl), 5.0, 2.25, 10.5);
-      const nx = fitBox(noteVal(`okr-${pl}-next`) || draftNext(pl), 5.0, 1.85, 10.5);
+      const up = fitBox(noteVal(`okr-${pl}-update`) || draftUpdate(pl, typeOk), 5.0, 2.25, 10.5);
+      const nx = fitBox(noteVal(`okr-${pl}-next`) || draftNext(pl, typeOk), 5.0, 1.85, 10.5);
       s.addText([{ text: 'Monthly Update :', options: { bold: true, underline: { style: 'sng' }, color: '1E3A8A', breakLine: true } }]
         .concat(up.length ? bullets(up.map(l => /^\s*[-•]/.test(l) ? l : '- ' + l)) : [{ text: '–', options: { breakLine: true, color: SL.muted } }])
         .concat([{ text: ' ', options: { breakLine: true } }, { text: 'Next Step :', options: { bold: true, underline: { style: 'sng' }, color: '1E3A8A', breakLine: true } }])
@@ -3164,7 +3176,7 @@ a.cal-row:hover .cal-rt { color: var(--rk); text-decoration: underline; }
       // best videos
       const x1 = 0.45 + pw + 0.15;
       panel(s, x1, py, pw, phh, '⭐ วิดีโอผลงานเด่นที่สุด');
-      const top = x2 && x2.top ? x2.top.slice(0, 3) : clipsFor(a.id, mi).sort((c1, c2) => c2.views - c1.views).slice(0, 3).map(c => [c.title, fmtOf(c), c.views]);
+      const top = x2 && x2.top && !typeOn ? x2.top.slice(0, 3) : deckClips(a.id, mi).sort((c1, c2) => c2.views - c1.views).slice(0, 3).map(c => [c.title, fmtOf(c), c.views]);
       if (!top.length) s.addText('ยังไม่มีข้อมูลวิดีโอเด่นของเดือนนี้', T({ x: x1 + 0.2, y: py + 0.75, w: pw - 0.4, h: 0.3, fontSize: 10, color: SL.muted, italic: true }));
       top.forEach((t, j) => {
         const y = py + 0.68 + j * 1.27;

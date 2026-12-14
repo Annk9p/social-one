@@ -309,6 +309,10 @@ function ytSaveClips_(acc, uploads, year, end) {
     if (!row.type) row.type = ttGuessType(u.title || ''); // keep the team's own label
     row.source = 'youtube-api'; row.updated_at = ts;
   });
+  // videos deleted (or no longer in the uploads list) this year
+  var ytSeen = {};
+  uploads.forEach(function (u) { ytSeen[String(u.id)] = true; });
+  markRemoved_(clips, acc, ytSeen, function (c) { return String(c.posted).slice(0, 4) === String(year); }, ts, 'youtube');
   writeTable_('clips', clips);
 }
 

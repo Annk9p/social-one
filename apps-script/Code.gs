@@ -11,7 +11,7 @@
 var TABS = {
   daily: ['date', 'account', 'views', 'likes', 'comments', 'shares', 'pv', 'net_followers', 'followers', 'minutes_watched', 'subs_gained', 'subs_lost', 'source', 'updated_at', 'interactions', 'views_total', 'minutes_total', 'net_growth'],
   monthly: ['month', 'account', 'key', 'value', 'source', 'updated_at'],
-  clips: ['account', 'id', 'title', 'url', 'posted', 'views', 'likes', 'comments', 'shares', 'saves', 'type', 'product', 'boosted', 'source', 'updated_at', 'format', 'thumb', 'duration'],
+  clips: ['account', 'id', 'title', 'url', 'posted', 'views', 'likes', 'comments', 'shares', 'saves', 'type', 'product', 'boosted', 'source', 'updated_at', 'format', 'thumb', 'duration', 'removed'],
   yt_top: ['month', 'account', 'rank', 'video_id', 'title', 'format', 'views'],
   yt_channel: ['account', 'as_of', 'channel_title', 'channel_id', 'subscribers', 'long_hours_365', 'shorts_views_90'],
   audience: ['account', 'as_of', 'kind', 'label', 'value'],
@@ -336,7 +336,7 @@ function buildData_() {
     if (!accounts[r.account]) return;
     if (!accounts[r.account].lastDate || r.date > accounts[r.account].lastDate) accounts[r.account].lastDate = r.date;
   });
-  var clips = readTable_('clips').filter(function (r) { return String(r.posted).slice(0, 4) === year; }).map(function (r) {
+  var clips = readTable_('clips').filter(function (r) { return String(r.posted).slice(0, 4) === year && !r.removed; }).map(function (r) {
     return { acc: r.account, id: String(r.id), title: r.title, url: r.url, posted: r.posted, views: +r.views, likes: r.likes === '' ? null : +r.likes, comments: r.comments === '' ? null : +r.comments,
       shares: r.shares === '' ? null : +r.shares, saves: r.saves === '' ? null : +r.saves, format: r.format || '', type: r.type, product: r.product, boosted: r.boosted === true || r.boosted === 'TRUE',
       thumb: r.thumb || '', duration: r.duration === '' || r.duration == null ? null : +r.duration };
@@ -520,7 +520,7 @@ function tiktokMonthly_(acc, daily, clips) {
     var ym = year + '-' + (m < 10 ? '0' : '') + m;
     // only days that came from a file (follower-only snapshots from the TikTok API have no views)
     var rows = daily.filter(function (r) { return r.account === acc && String(r.date).slice(0, 7) === ym && r.views !== '' && r.views != null; });
-    var cl = clips.filter(function (c) { return c.account === acc && String(c.posted).slice(0, 7) === ym; });
+    var cl = clips.filter(function (c) { return c.account === acc && String(c.posted).slice(0, 7) === ym && !c.removed; });
     if (rows.length) {
       var s = function (k) { return rows.reduce(function (t, r) { return t + (Number(r[k]) || 0); }, 0); };
       // Net Follower: "การเติบโตสุทธิ" (overview) per day; days without it use the FollowerHistory change
@@ -602,6 +602,21 @@ function writeTable_(name, objs) {
   s.getRange(2, 1, objs.length, h.length).setValues(objs.map(function (o) {
     return h.map(function (k) { var v = o[k]; return v == null ? '' : (TEXT_COLS.indexOf(k) >= 0 ? String(v) : v); });
   }));
+}
+
+/**
+ * Clips deleted (or hidden) on the platform stay in the sheet but get a `removed` time, so the site, the slides and the
+ * clip counts stop using them. Only called after a complete listing of the account for the window; a clip that shows up
+ * again is restored. An empty listing while the sheet has clips is treated as a platform glitch and changes nothing.
+ */
+function markRemoved_(clips, acc, seen, inWindow, ts, job) {
+  var active = clips.filter(function (c) { return c.account === acc && inWindow(c) && !c.removed; });
+  if (!Object.keys(seen).length && active.length) { log_(job, acc, 'warn', 'ไม่ได้ซ่อนคลิปที่หายไป เพราะแพลตฟอร์มส่งรายการว่างมา'); return 0; }
+  var n = 0;
+  active.forEach(function (c) { if (!seen[String(c.id)]) { c.removed = ts; n++; } });
+  clips.forEach(function (c) { if (c.account === acc && c.removed && seen[String(c.id)]) c.removed = ''; });
+  if (n) log_(job, acc, 'ok', 'ซ่อนคลิปที่ลบหรือไม่แสดงบนแพลตฟอร์มแล้ว ' + n + ' คลิป');
+  return n;
 }
 
 function index_(rows, keys) {
@@ -885,7 +900,7 @@ function fbReels_(pid, pt, start) {
   for (var guard = 0; guard < 30; guard++) {
     var older = false;
     (r.data || []).forEach(function (v) { if (new Date(v.created_time) >= start) reels.push(v); else older = true; });
-    if (older || !(r.paging && r.paging.next)) break;
+    if (older || !(r.paging && r.paging.next)) { reels.complete = !r.error; break; }
     r = JSON.parse(UrlFetchApp.fetch(r.paging.next, { muteHttpExceptions: true }).getContentText() || '{}');
   }
   var metric = PROPS.getProperty('FB_REEL_METRIC');
@@ -947,7 +962,7 @@ function fbFeedPosts_(acc, pid, pt, start, end) {
     since: Math.floor(start.getTime() / 1000), until: Math.floor(end.getTime() / 1000) + 86400, limit: 100 }, pt);
   for (var guard = 0; guard < 60; guard++) {
     posts = posts.concat(r.data || []);
-    if (!(r.paging && r.paging.next)) break;
+    if (!(r.paging && r.paging.next)) { posts.complete = true; break; }
     r = JSON.parse(UrlFetchApp.fetch(r.paging.next, { muteHttpExceptions: true }).getContentText() || '{}');
     if (r.error) throw new Error('Facebook: ' + r.error.message);
   }
@@ -1029,8 +1044,12 @@ function syncFacebookImpl_(acc, full) {
 
     // 2) Reels (count per month, Top 5, views of the month's Reels)
     var clips = readTable_('clips'), cIdx = index_(clips, ['account', 'id']), reelsOk = clips.some(function (c) { return c.account === acc; }), reelPosts = {};
+    var fbSeen = {}, fbComplete = 0;
     try {
-      fbReels_(pid, pt, start).forEach(function (v) {
+      var reelList = fbReels_(pid, pt, start);
+      if (reelList.complete) fbComplete++;
+      reelList.forEach(function (v) {
+        fbSeen[String(v.id)] = true;
         var key = acc + '|' + v.id, row = cIdx[key], title = String(v.description || '').split('\n')[0].slice(0, 150) || 'Reel';
         if (!row) { row = { account: acc, id: v.id, type: ttGuessType(title), product: '', boosted: false }; clips.push(row); cIdx[key] = row; }
         row.title = title;
@@ -1048,7 +1067,10 @@ function syncFacebookImpl_(acc, full) {
     } catch (e) { if (e.fbCode === 190) throw e; log_('facebook', acc, 'warn', 'ดึง Reels ไม่ได้: ' + e.message); }
     // every other post: photos, albums, videos, links, text
     try {
-      fbFeedPosts_(acc, pid, pt, start, end).forEach(function (p) {
+      var postList = fbFeedPosts_(acc, pid, pt, start, end);
+      if (postList.complete) fbComplete++;
+      postList.forEach(function (p) {
+        fbSeen[String(p.id)] = true;
         if (reelPosts[p.id] || reelPosts[String(p.id).split('_').pop()]) return; // already stored as a Reel
         var key = acc + '|' + p.id, row = cIdx[key], title = String(p.message || '').split('\n')[0].slice(0, 150) || '(ไม่มีข้อความ)';
         if (!row) { row = { account: acc, id: p.id, type: ttGuessType(title), product: '', boosted: false }; clips.push(row); cIdx[key] = row; }
@@ -1063,6 +1085,11 @@ function syncFacebookImpl_(acc, full) {
         row.source = 'facebook-api'; row.updated_at = ts;
       });
     } catch (e) { if (e.fbCode === 190) throw e; log_('facebook', acc, 'warn', 'ดึงโพสต์ (รูป/ลิงก์/ข้อความ) ไม่ได้: ' + e.message); }
+    // posts and Reels deleted on the Page: only when both lists came back complete for the whole window
+    if (fbComplete === 2) {
+      var fbFrom = Utilities.formatDate(start, TZ, 'yyyy-MM-dd'), fbTo = ymd_(end) + ' 23:59';
+      markRemoved_(clips, acc, fbSeen, function (c) { var d = String(c.posted); return c.source === 'facebook-api' && d >= fbFrom && d <= fbTo; }, ts, 'facebook');
+    }
     writeTable_('clips', clips);
 
     // 3) content interactions per month, from the posts published that month
@@ -1093,9 +1120,9 @@ function syncFacebookImpl_(acc, full) {
       }
       if (inter[ym] != null) monthly.push([ym, 'inter', inter[ym]]);
       // Reels count; months without Reels count as 0 once Reels could be read at all
-      var n = clips.filter(function (c) { return c.account === acc && String(c.posted).slice(0, 7) === ym && (c.format || 'Reel') === 'Reel'; }).length;
+      var n = clips.filter(function (c) { return c.account === acc && !c.removed && String(c.posted).slice(0, 7) === ym && (c.format || 'Reel') === 'Reel'; }).length;
       if (n || (reelsOk && ym <= ymd_(end).slice(0, 7))) monthly.push([ym, 'output', n]);
-      var np = clips.filter(function (c) { return c.account === acc && String(c.posted).slice(0, 7) === ym; }).length;
+      var np = clips.filter(function (c) { return c.account === acc && !c.removed && String(c.posted).slice(0, 7) === ym; }).length;
       if (np) monthly.push([ym, 'posts_all', np]);
     }
     replaceMonthly_(acc, 'facebook-api', monthly);
@@ -1274,7 +1301,7 @@ function igMedia_(acc, ig, pt, start) {
       if (new Date(m.timestamp) < start) { older = true; return; }
       items.push(m);
     });
-    if (older || !(r.paging && r.paging.next)) break;
+    if (older || !(r.paging && r.paging.next)) { items.complete = true; break; }
     r = JSON.parse(UrlFetchApp.fetch(r.paging.next, { muteHttpExceptions: true }).getContentText() || '{}');
     if (r.error) throw new Error('Instagram: ' + r.error.message);
   }
@@ -1324,7 +1351,9 @@ function syncInstagramImpl_(acc, full) {
     // 2) Reels / videos → clips table
     var clips = readTable_('clips'), cIdx = index_(clips, ['account', 'id']), ts = now_(), mediaOk = false;
     try {
-      igMedia_(acc, ig, pt, start).forEach(function (v) {
+      var igList = igMedia_(acc, ig, pt, start), igSeen = {};
+      igList.forEach(function (v) {
+        igSeen[String(v.id)] = true;
         var key = acc + '|' + v.id, row = cIdx[key], title = String(v.caption || '').split('\n')[0].slice(0, 150) || 'Reel';
         if (!row) { row = { account: acc, id: v.id, type: '', product: '', boosted: false }; clips.push(row); cIdx[key] = row; }
         row.title = title; row.url = v.permalink || '';
@@ -1337,12 +1366,16 @@ function syncInstagramImpl_(acc, full) {
         row.format = v.media_product_type === 'REELS' ? 'Reel' : v.media_type === 'CAROUSEL_ALBUM' ? 'อัลบั้ม' : v.media_type === 'IMAGE' ? 'รูปภาพ' : v.media_type === 'VIDEO' ? 'วิดีโอ' : 'อื่นๆ';
         row.source = 'instagram-api'; row.updated_at = ts;
       });
+      if (igList.complete) {
+        var igFrom = Utilities.formatDate(start, TZ, 'yyyy-MM-dd');
+        markRemoved_(clips, acc, igSeen, function (c) { return c.source === 'instagram-api' && String(c.posted) >= igFrom; }, ts, 'instagram');
+      }
       writeTable_('clips', clips);
       mediaOk = true;
     } catch (e) { if (e.fbCode === 190) throw e; log_('instagram', acc, 'warn', 'ดึงรายคลิปไม่ได้: ' + e.message); }
     if (mediaOk || clips.some(function (c) { return c.account === acc; })) {
       months.forEach(function (ym) {
-        var inMonth = clips.filter(function (c) { return c.account === acc && String(c.posted).slice(0, 7) === ym; });
+        var inMonth = clips.filter(function (c) { return c.account === acc && !c.removed && String(c.posted).slice(0, 7) === ym; });
         rows.push([ym, 'output', inMonth.filter(function (c) { return c.format === 'Reel' || c.format === 'วิดีโอ' || !c.format; }).length]); // clips (Reels + videos)
         rows.push([ym, 'posts_all', inMonth.length]);
       });
@@ -1527,13 +1560,13 @@ function syncTikTokApiImpl_(acc) {
     writeTable_('daily', daily);
 
     // videos posted this year
-    var year = +PROPS.getProperty('YEAR'), since = new Date(year, 0, 1).getTime() / 1000, vids = [], cursor = null;
+    var year = +PROPS.getProperty('YEAR'), since = new Date(year, 0, 1).getTime() / 1000, vids = [], cursor = null, listed = false;
     for (var guard = 0; guard < 60; guard++) {
       var d = ttCall_(acc, 'post', 'video/list/?fields=id,title,video_description,create_time,share_url,cover_image_url,view_count,like_count,comment_count,share_count,duration',
         cursor ? { max_count: 20, cursor: cursor } : { max_count: 20 });
       var older = false;
       (d.videos || []).forEach(function (v) { if (v.create_time >= since) vids.push(v); else older = true; });
-      if (older || !d.has_more) break;
+      if (older || !d.has_more) { listed = true; break; }
       cursor = d.cursor;
     }
     var clips = readTable_('clips'), cIdx = index_(clips, ['account', 'id']), handle = PROPS.getProperty('TTAPI_USER_' + acc) || '';
@@ -1554,6 +1587,12 @@ function syncTikTokApiImpl_(acc) {
       if (v.duration != null) row.duration = +v.duration;
       row.updated_at = now; if (!row.source) row.source = 'tiktok-api'; row.format = row.format || 'วิดีโอ';
     });
+    // clips deleted on TikTok (file imports included): the API lists every video of the year
+    if (listed) {
+      var ttSeen = {};
+      vids.forEach(function (v) { ttSeen[String(v.id)] = true; });
+      markRemoved_(clips, acc, ttSeen, function (c) { return String(c.posted).slice(0, 4) === String(year); }, now, 'tiktok-api');
+    }
     writeTable_('clips', clips);
     // clip counts per month follow the new clips
     replaceMonthly_(acc, 'tiktok-file', tiktokMonthly_(acc, daily, clips));

@@ -35,6 +35,7 @@ t('ig scopes only on the Instagram button', /instagram_manage_insights/.test(new
 const r = post({ api: 'fbtoken', pass: P, token: 'EAA' });
 t('instagram found after Facebook login', props['IG_ID_ig-eloop'] === 'ig1' && props['IG_USER_ig-eloop'] === 'eloopth' && /@eloopth/.test(r.message), r);
 t('moov page without instagram reported', !props['IG_ID_ig-moov']);
+ctx.writeTable_('clips', [{ account: 'ig-eloop', id: 'm9', title: 'Reel ที่ลบแล้ว', posted: '2026-10-08 10:00', views: 50, format: 'Reel', source: 'instagram-api' }]);
 ctx.igBackfillPending();
 let d = JSON.parse(ctx.doGet({ parameter: {} }).text), m = d.accounts['ig-eloop'].monthly;
 t('jan views (30+1 day chunks)', m.views[0] === 3100, m.views);
@@ -43,6 +44,7 @@ t('interactions + er', m.inter[0] === 155 && m.er[0] === 5, [m.inter, m.er]);
 t('net follower = follows - unfollows', m.nf[0] === 31, m.nf);
 t('output counts reels only', m.output[9] === 1 && m.output[0] === 0, m.output);
 const c = d.clips.filter(x => x.acc === 'ig-eloop');
+t('reel deleted on Instagram is hidden', !c.some(x => x.id === 'm9') && ctx.readTable_('clips').some(r => r.id === 'm9' && r.removed), c.map(x => x.id));
 t('image kept as a post with its format', c.length === 2 && c.find(x => x.id === 'm2').format === 'รูปภาพ', c);
 t('reel cover and photo image stored', c.find(x => x.id === 'm1').thumb === 'https://cdn.ig/m1.jpg' && c.find(x => x.id === 'm2').thumb === 'https://cdn.ig/m2.jpg', c);
 t('reel in clips with insights', c.find(x => x.id === 'm1').format === 'Reel' && c.find(x => x.id === 'm1').views === 900 && c.find(x => x.id === 'm1').likes === 40 && c.find(x => x.id === 'm1').shares === 6 && c.find(x => x.id === 'm1').saves === 3 && c.find(x => x.id === 'm1').title === 'รีวิว Moov ฟิล์ม', c);
