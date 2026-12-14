@@ -9,7 +9,7 @@
  */
 
 var TABS = {
-  daily: ['date', 'account', 'views', 'likes', 'comments', 'shares', 'pv', 'net_followers', 'followers', 'minutes_watched', 'subs_gained', 'subs_lost', 'source', 'updated_at', 'interactions', 'views_total', 'minutes_total', 'net_growth'],
+  daily: ['date', 'account', 'views', 'likes', 'comments', 'shares', 'pv', 'net_followers', 'followers', 'minutes_watched', 'subs_gained', 'subs_lost', 'source', 'updated_at', 'interactions', 'views_total', 'minutes_total', 'net_growth', 'file_kind'],
   monthly: ['month', 'account', 'key', 'value', 'source', 'updated_at'],
   clips: ['account', 'id', 'title', 'url', 'posted', 'views', 'likes', 'comments', 'shares', 'saves', 'type', 'product', 'boosted', 'source', 'updated_at', 'format', 'thumb', 'duration', 'removed'],
   yt_top: ['month', 'account', 'rank', 'video_id', 'title', 'format', 'views'],
@@ -436,8 +436,8 @@ function importTikTokImpl_(only) {
   // once: video exports imported before files could hide clips are read again
   var recheck = !PROPS.getProperty('TT_FILE_TRUTH_V1'), videoFiles = {};
   if (recheck) readTable_('files').forEach(function (r) { if (r.kind === 'videos') videoFiles[r.file_id] = true; });
-  // once: overview files used to fill only empty days, so the first upload of a month stuck; replay them oldest → newest
-  var replay = !PROPS.getProperty('TT_OVERVIEW_NEWEST_V1');
+  // once: replay every overview file oldest → newest so each day ends with the business-account numbers when there are any
+  var replay = !PROPS.getProperty('TT_OVERVIEW_BIZ_V1');
   if (replay) { recheck = true; readTable_('files').forEach(function (r) { if (r.kind === 'overview') videoFiles[r.file_id] = true; }); }
   if (!Array.isArray(only)) ['tt-eloop', 'tt-moov'].forEach(function (acc) {
     try {
@@ -449,7 +449,7 @@ function importTikTokImpl_(only) {
       }
     } catch (e) { log_('tiktok', acc, 'warn', 'เปิดโฟลเดอร์ TikTok ใน Drive ไม่ได้: ' + e.message); }
   });
-  if (recheck && !Array.isArray(only)) { PROPS.setProperty('TT_FILE_TRUTH_V1', now_()); PROPS.setProperty('TT_OVERVIEW_NEWEST_V1', now_()); }
+  if (recheck && !Array.isArray(only)) { PROPS.setProperty('TT_FILE_TRUTH_V1', now_()); PROPS.setProperty('TT_OVERVIEW_BIZ_V1', now_()); }
   if (!queue.length) return [];
   queue.sort(function (a, b) { return a.upd < b.upd ? -1 : 1; }); // newest file wins
 
@@ -470,15 +470,21 @@ function importTikTokImpl_(only) {
     parts.forEach(function (p) {
       var r = ttParseFile(p.text, { name: p.name, fileDate: q.f.getDateCreated(), account: q.acc });
       var acc = r.account || q.acc, n = 0, ts = now_();
+      // The business-account export ("ภาพรวม", with การเติบโตสุทธิ) holds the numbers TikTok Studio shows, so it wins a day;
+      // the standard Overview export only fills days without one. Within the same kind the newest file wins.
+      var biz = !!r.weak;
       r.daily.forEach(function (d) {
         var key = d.date + '|' + acc, row = dIdx[key];
         if (!row) { row = { date: d.date, account: acc }; daily.push(row); dIdx[key] = row; }
+        var keep = !biz && row.file_kind === 'business';
         Object.keys(d).forEach(function (k) {
           if (k === 'date' || d[k] == null) return;
           // "การเติบโตสุทธิ" from TikTok Studio's overview is the team's Net Follower: keep it in its own column
-          if (r.weak && k === 'net_followers') row.net_growth = d[k];
-          row[k] = d[k]; // the newest file wins: TikTok Studio revises recent days after the first export
+          if (biz && k === 'net_followers') row.net_growth = d[k];
+          if (keep && row[k] !== '' && row[k] != null) return;
+          row[k] = d[k];
         });
+        if (biz) row.file_kind = 'business'; else if (!keep) row.file_kind = 'standard';
         row.source = 'tiktok-file'; row.updated_at = ts; n++;
       });
       r.clips.forEach(function (c) {
