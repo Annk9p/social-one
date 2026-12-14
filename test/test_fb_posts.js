@@ -5,6 +5,7 @@ const ok = o => ({ getResponseCode: () => 200, getContentText: () => JSON.string
 const err = m => ({ getResponseCode: () => 400, getContentText: () => JSON.stringify({ error: { message: m, code: 100 } }) });
 ctx.UrlFetchApp.fetch = url => {
   const u = new URL(url), p = Object.fromEntries(u.searchParams), path = u.pathname.replace('/v23.0', '');
+  if (path === '/111_900/insights' && p.breakdown === 'is_from_ads') return ok({ data: [{ name: 'post_media_view', values: [{ value: 70, is_from_ads: '0' }, { value: 0, is_from_ads: '1' }] }] });
   if (path === '/111_901/insights' && p.breakdown === 'is_from_ads') return ok({ data: [{ name: 'post_media_view', period: 'lifetime', values: [{ value: 40, is_from_ads: '0' }, { value: 160, is_from_ads: '1' }] }] });
   if (/\/insights$/.test(path)) return ok({ data: [{ name: p.metric, values: [] }] });
   if (path === '/111/video_reels') return ok({ data: [{ id: 'r1', post_id: '111_900', description: 'Reel รีวิว', created_time: '2026-10-05T03:00:00+0000', permalink_url: '/reel/r1', picture: 'https://scontent.example/r1.jpg', length: 41.6, likes: { summary: { total_count: 4 } }, comments: { summary: { total_count: 1 } } }] });
@@ -32,6 +33,7 @@ ctx.writeTable_('clips', [{ account: 'fb-eloop', id: '111_900', title: 'Reel ร
 ctx.syncFacebook_('fb-eloop', false); // format version bump forces a full year
 const d = JSON.parse(ctx.doGet({ parameter: {} }).text), c = d.clips.filter(x => x.acc === 'fb-eloop');
 const f = id => c.find(x => x.id === id) || {};
+t('reel views = organic Views of its post; plays kept', f('r1').views === 70 && ctx.readTable_('clips').find(r => r.id === 'r1').plays > 0, f('r1'));
 t('reel stored once as Reel; old copy of its own post dropped', f('r1').format === 'Reel' && !ctx.readTable_('clips').some(x => x.id === '111_900'), c.map(x => [x.id, x.format]));
 t('reel twin video post (own id, same text and minute) dropped', !ctx.readTable_('clips').some(r => r.id === '111_905'), c.map(x => [x.id, x.format]));
 t('photo post with counts and organic views', f('111_901').format === 'รูปภาพ' && f('111_901').likes === 12 && f('111_901').shares === 3 && f('111_901').title === 'รูปสินค้าใหม่' && f('111_901').views === 40 && f('111_901').boosted === true, f('111_901'));
@@ -44,5 +46,5 @@ t('view metric fallback remembered', props.FB_POST_METRIC === 'post_impressions'
 const m = d.accounts['fb-eloop'].monthly;
 t('output still counts Reels only', m.output[9] === 1, m.output);
 t('posts_all counts every post', m.posts_all[9] === 5, m.posts_all);
-t('format version saved', props['FB_FMT_fb-eloop'] === '8');
+t('format version saved', props['FB_FMT_fb-eloop'] === '9');
 console.log(`${pass} passed, ${fail} failed`);

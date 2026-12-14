@@ -11,7 +11,7 @@
 var TABS = {
   daily: ['date', 'account', 'views', 'likes', 'comments', 'shares', 'pv', 'net_followers', 'followers', 'minutes_watched', 'subs_gained', 'subs_lost', 'source', 'updated_at', 'interactions', 'views_total', 'minutes_total', 'net_growth', 'file_kind'],
   monthly: ['month', 'account', 'key', 'value', 'source', 'updated_at'],
-  clips: ['account', 'id', 'title', 'url', 'posted', 'views', 'likes', 'comments', 'shares', 'saves', 'type', 'product', 'boosted', 'source', 'updated_at', 'format', 'thumb', 'duration', 'removed', 'views_total'],
+  clips: ['account', 'id', 'title', 'url', 'posted', 'views', 'likes', 'comments', 'shares', 'saves', 'type', 'product', 'boosted', 'source', 'updated_at', 'format', 'thumb', 'duration', 'removed', 'views_total', 'plays'],
   yt_top: ['month', 'account', 'rank', 'video_id', 'title', 'format', 'views'],
   yt_channel: ['account', 'as_of', 'channel_title', 'channel_id', 'subscribers', 'long_hours_365', 'shorts_views_90'],
   audience: ['account', 'as_of', 'kind', 'label', 'value'],
@@ -696,7 +696,7 @@ var FB_METRICS = [
   { key: 'unfollows', names: ['page_daily_unfollows_unique', 'page_fan_removes_unique'] },
   { key: 'eng', names: ['page_post_engagements'] }, // includes clicks; kept for reference only
 ];
-var FB_FMT = '8'; // 8: post views are organic only (total in views_total); 7: post views in smaller batches, stale Reel copies dropped; 6: a Reel's twin video post is not counted twice; 5: every post format, not only Reels // bump when the way numbers are counted changes: next sync re-pulls the whole year
+var FB_FMT = '9'; // 9: Reels use Business Suite Views (organic, from their post), plays kept; 8: post views are organic only (total in views_total); 7: post views in smaller batches, stale Reel copies dropped; 6: a Reel's twin video post is not counted twice; 5: every post format, not only Reels // bump when the way numbers are counted changes: next sync re-pulls the whole year
 var FB_REEL_VIEW_METRICS = ['blue_reels_play_count', 'fb_reels_total_plays', 'total_video_views'];
 
 function fbGraph_(path, params, token) {
@@ -1172,8 +1172,9 @@ function syncFacebookImpl_(acc, full) {
         row.comments = v.comments && v.comments.summary ? v.comments.summary.total_count : '';
         row.shares = ''; row.saves = ''; row.format = 'Reel';
         row.thumb = v.picture || row.thumb || ''; if (v.length != null) row.duration = Math.round(+v.length);
-        if (v.post_id) reelPosts[String(v.post_id)] = true, reelPosts[String(v.post_id).split('_').pop()] = true;
-        fbTwinKeys_(v.description, v.created_time).forEach(function (k) { reelTwins[k] = true; });
+        if (v.views !== '' && v.views != null) row.plays = v.views;
+        if (v.post_id) reelPosts[String(v.post_id)] = String(v.id), reelPosts[String(v.post_id).split('_').pop()] = String(v.id);
+        fbTwinKeys_(v.description, v.created_time).forEach(function (k) { reelTwins[k] = String(v.id); });
         row.source = 'facebook-api'; row.updated_at = ts;
       });
       reelsOk = true;
@@ -1186,7 +1187,10 @@ function syncFacebookImpl_(acc, full) {
       postList.forEach(function (p) {
         fbSeen[String(p.id)] = true;
         var isReel = reelPosts[p.id] || reelPosts[String(p.id).split('_').pop()] ||
-          (p.format === 'วิดีโอ' && fbTwinKeys_(p.message, p.created_time).some(function (k) { return reelTwins[k]; }));
+          (p.format === 'วิดีโอ' && fbTwinKeys_(p.message, p.created_time).map(function (k) { return reelTwins[k]; }).filter(Boolean)[0]);
+        // the team's number is Business Suite "Views" (organic): a Reel takes it from its own post; Reel plays stay in `plays`
+        var rrow = isReel && cIdx[acc + '|' + isReel];
+        if (rrow && p.organic != null) { rrow.views = p.organic; rrow.views_total = p.views; rrow.boosted = p.paid > 0; }
         var vym = Utilities.formatDate(new Date(p.created_time), TZ, 'yyyy-MM'), vb = (vsum[vym] = vsum[vym] || { reel: [0, 0], post: [0, 0] })[isReel ? 'reel' : 'post'];
         vb[0]++; vb[1] += p.organic != null ? p.organic : (fbNum_(p.views) || 0);
         // a Reel's own post (by post_id, or same text and minute) is already stored as the Reel; drop any copy stored by earlier syncs
