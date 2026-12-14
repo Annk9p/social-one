@@ -619,6 +619,12 @@ function writeTable_(name, objs) {
  * clip counts stop using them. Only called after a complete listing of the account for the window; a clip that shows up
  * again is restored. An empty listing while the sheet has clips is treated as a platform glitch and changes nothing.
  */
+/** A deleted clip keeps only what stops it coming back (account, id, posting date, removed); its title, link, cover and counts go. */
+function dropClipData_(c) {
+  ['title', 'url', 'thumb', 'product'].forEach(function (k) { c[k] = ''; });
+  ['views', 'likes', 'comments', 'shares', 'saves', 'duration'].forEach(function (k) { c[k] = ''; });
+}
+
 function markRemoved_(clips, acc, seen, inWindow, ts, job, by) {
   // by 'file': a TikTok Studio video export is the team's own list for its date range, so a clip it leaves out
   // stays hidden even while the API still lists it; only a later file brings it back
@@ -626,7 +632,7 @@ function markRemoved_(clips, acc, seen, inWindow, ts, job, by) {
   var active = clips.filter(function (c) { return c.account === acc && inWindow(c) && !c.removed; });
   if (!Object.keys(seen).length && active.length) { log_(job, acc, 'warn', 'ไม่ได้ซ่อนคลิปที่หายไป เพราะแพลตฟอร์มส่งรายการว่างมา'); return 0; }
   var n = 0;
-  active.forEach(function (c) { if (!seen[String(c.id)]) { c.removed = (by === 'file' ? 'file ' : '') + ts; n++; } });
+  active.forEach(function (c) { if (!seen[String(c.id)]) { c.removed = (by === 'file' ? 'file ' : '') + ts; dropClipData_(c); n++; } });
   clips.forEach(function (c) {
     if (c.account !== acc || !c.removed || !seen[String(c.id)]) return;
     if (by === 'file' || String(c.removed).indexOf('file') !== 0) c.removed = '';
@@ -1588,6 +1594,7 @@ function syncTikTokApiImpl_(acc) {
     var clips = readTable_('clips'), cIdx = index_(clips, ['account', 'id']), handle = PROPS.getProperty('TTAPI_USER_' + acc) || '';
     vids.forEach(function (v) {
       var id = String(v.id), key = acc + '|' + id, row = cIdx[key], title = String(v.title || v.video_description || '').split('\n')[0].slice(0, 150) || 'TikTok';
+      if (row && String(row.removed || '').indexOf('file') === 0) return; // left out of the TikTok Studio file: keep no data for it
       if (!row) {
         row = { account: acc, id: id, type: ttGuessType(title), product: '', boosted: false, saves: '' };
         row.title = title;
@@ -1595,6 +1602,8 @@ function syncTikTokApiImpl_(acc) {
         row.posted = Utilities.formatDate(new Date(v.create_time * 1000), TZ, 'yyyy-MM-dd HH:mm');
         clips.push(row); cIdx[key] = row;
       }
+      if (!row.title) row.title = title;
+      if (!row.url) row.url = handle ? 'https://www.tiktok.com/@' + handle + '/video/' + id : (v.share_url || '');
       // counts only grow: keep the larger of the file and the API number
       [['views', 'view_count'], ['likes', 'like_count'], ['comments', 'comment_count'], ['shares', 'share_count']].forEach(function (f) {
         if (v[f[1]] != null) row[f[0]] = Math.max(Number(row[f[0]]) || 0, Number(v[f[1]]) || 0);
