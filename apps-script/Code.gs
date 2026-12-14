@@ -436,6 +436,9 @@ function importTikTokImpl_(only) {
   // once: video exports imported before files could hide clips are read again
   var recheck = !PROPS.getProperty('TT_FILE_TRUTH_V1'), videoFiles = {};
   if (recheck) readTable_('files').forEach(function (r) { if (r.kind === 'videos') videoFiles[r.file_id] = true; });
+  // once: overview files used to fill only empty days, so the first upload of a month stuck; replay them oldest → newest
+  var replay = !PROPS.getProperty('TT_OVERVIEW_NEWEST_V1');
+  if (replay) { recheck = true; readTable_('files').forEach(function (r) { if (r.kind === 'overview') videoFiles[r.file_id] = true; }); }
   if (!Array.isArray(only)) ['tt-eloop', 'tt-moov'].forEach(function (acc) {
     try {
       var it = ttFolder_(acc).getFiles();
@@ -446,7 +449,7 @@ function importTikTokImpl_(only) {
       }
     } catch (e) { log_('tiktok', acc, 'warn', 'เปิดโฟลเดอร์ TikTok ใน Drive ไม่ได้: ' + e.message); }
   });
-  if (recheck && !Array.isArray(only)) PROPS.setProperty('TT_FILE_TRUTH_V1', now_());
+  if (recheck && !Array.isArray(only)) { PROPS.setProperty('TT_FILE_TRUTH_V1', now_()); PROPS.setProperty('TT_OVERVIEW_NEWEST_V1', now_()); }
   if (!queue.length) return [];
   queue.sort(function (a, b) { return a.upd < b.upd ? -1 : 1; }); // newest file wins
 
@@ -474,8 +477,7 @@ function importTikTokImpl_(only) {
           if (k === 'date' || d[k] == null) return;
           // "การเติบโตสุทธิ" from TikTok Studio's overview is the team's Net Follower: keep it in its own column
           if (r.weak && k === 'net_followers') row.net_growth = d[k];
-          if (r.weak && row[k] !== '' && row[k] != null) return; // never overwrite standard-export numbers
-          row[k] = d[k];
+          row[k] = d[k]; // the newest file wins: TikTok Studio revises recent days after the first export
         });
         row.source = 'tiktok-file'; row.updated_at = ts; n++;
       });
