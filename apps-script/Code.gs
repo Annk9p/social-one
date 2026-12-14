@@ -428,7 +428,11 @@ function ttFolder_(acc) {
 }
 
 /** Read new or changed files in the TikTok folders (or just `only`), upsert rows, recompute monthly totals. */
-function importTikTok(only) { var a = arguments; return locked_(function () { return importTikTokImpl_.apply(null, a); }, 240000); }
+function importTikTok(only) {
+  var a = arguments;
+  if (!Array.isArray(only)) try { fbQueueUpgrade_(); } catch (e) { log_('facebook', '', 'warn', 'ตั้งคิวดึงข้อมูลทั้งปีไม่ได้: ' + e.message); }
+  return locked_(function () { return importTikTokImpl_.apply(null, a); }, 240000);
+}
 function importTikTokImpl_(only) {
   var known = {};
   readTable_('files').forEach(function (r) { known[r.file_id] = r; });
@@ -849,11 +853,29 @@ function fbBackfillPending() {
   });
 }
 
+/** A whole-year re-pull (after FB_FMT changes) is too long for a web request: run it in the background instead.
+ *  Returns the accounts it queued. Also called by the hourly job, so the upgrade happens without anyone pressing a button. */
+function fbQueueUpgrade_(ids) {
+  var pending = JSON.parse(PROPS.getProperty('FB_BACKFILL') || '[]'), queued = [];
+  (ids || Object.keys(FB_NAMES)).forEach(function (id) {
+    if (!PROPS.getProperty('FB_PT_' + id) || PROPS.getProperty('FB_FMT_' + id) === FB_FMT) return;
+    queued.push(id);
+    if (pending.indexOf(id) < 0) pending.push(id);
+  });
+  if (!queued.length) return queued;
+  PROPS.setProperty('FB_BACKFILL', JSON.stringify(pending));
+  if (!ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'fbBackfillPending'; }))
+    ScriptApp.newTrigger('fbBackfillPending').timeBased().after(10 * 1000).create();
+  return queued;
+}
+
 function syncFbWeb_(acc) {
   var ids = acc ? [acc] : Object.keys(FB_NAMES), out = [];
+  var queued = fbQueueUpgrade_(ids.filter(function (id) { return FB_NAMES[id]; }));
   ids.forEach(function (id) {
     if (!FB_NAMES[id]) throw new Error('ไม่รู้จักบัญชี ' + id);
     if (!PROPS.getProperty('FB_PT_' + id)) { out.push(FB_NAMES[id] + ': ยังไม่ได้เชื่อม'); return; }
+    if (queued.indexOf(id) >= 0) { out.push(FB_NAMES[id] + ': กำลังดึงข้อมูลทั้งปีใหม่อยู่เบื้องหลัง เสร็จในไม่กี่นาที แล้วกด Refresh Data'); return; }
     try { syncFacebook_(id, !PROPS.getProperty('LAST_OK_' + id)); out.push(FB_NAMES[id] + ': ดึงสำเร็จ'); } catch (e) { out.push(FB_NAMES[id] + ': ' + e.message); }
   });
   return { ok: true, report: out };
