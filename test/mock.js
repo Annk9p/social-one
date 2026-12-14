@@ -29,7 +29,7 @@ function makeEnv() {
       DigestAlgorithm: { SHA_256: 'sha256' }, Charset: { UTF_8: 'utf8' },
       computeDigest: (a, s) => [...crypto.createHash('sha256').update(s, 'utf8').digest()],
       base64Encode: b => Buffer.from(b).toString('base64'), base64Decode: s => [...Buffer.from(s, 'base64')],
-      getUuid: () => crypto.randomUUID(), newBlob: blob,
+      getUuid: () => crypto.randomUUID(), newBlob: blob, sleep: () => {},
       formatDate: (d, tz, f) => { const z = new Date(d.getTime() + (tz === 'UTC' ? 0 : 7 * 3600e3)).toISOString(); return f === 'yyyy-MM' ? z.slice(0, 7) : f === 'yyyy-MM-dd' ? z.slice(0, 10) : z.slice(0, 10) + ' ' + z.slice(11, 16); },
       unzip: b => { const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'z')); fs.writeFileSync(dir + '/a.zip', b.bytes); cp.execSync('unzip -qq -o a.zip -d out', { cwd: dir });
         const out = []; const walk = d => fs.readdirSync(d).forEach(n => { const p = d + '/' + n; if (fs.statSync(p).isDirectory()) walk(p); else out.push(blob(fs.readFileSync(p), 'text/csv', n)); }); walk(dir + '/out'); return out; },

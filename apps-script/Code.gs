@@ -1058,17 +1058,22 @@ function fbFeedPosts_(acc, pid, pt, start, end) {
 }
 
 /** Organic views per post (the "Organic" filter in Meta Business Suite): post_media_view split by is_from_ads.
- *  One small request per post, sent 25 at a time. Sets p.organic (null when Meta gives no split) and p.paid. */
+ *  One small request per post, 5 at a time with a pause (Apps Script refuses bursts to one host: "rateMax").
+ *  Sets p.organic (null when Meta gives no split) and p.paid. */
 function fbPostOrganic_(acc, posts, pt) {
   var sample = null, ok = 0, failed = 0;
-  for (var i = 0; i < posts.length; i += 25) {
-    var batch = posts.slice(i, i + 25);
+  for (var i = 0; i < posts.length; i += 5) {
+    if (i) Utilities.sleep(700);
+    var batch = posts.slice(i, i + 5);
     var reqs = batch.map(function (p) {
       return { url: 'https://graph.facebook.com/' + FB_V + '/' + p.id + '/insights?' + qs_({ metric: 'post_media_view', breakdown: 'is_from_ads', access_token: pt }), muteHttpExceptions: true };
     });
     var res;
     try { res = UrlFetchApp.fetchAll ? UrlFetchApp.fetchAll(reqs) : reqs.map(function (q) { return UrlFetchApp.fetch(q.url, q); }); }
-    catch (e) { res = reqs.map(function (q) { try { return UrlFetchApp.fetch(q.url, { muteHttpExceptions: true }); } catch (e2) { return { getContentText: function () { return JSON.stringify({ error: { message: e2.message } }); } }; } }); }
+    catch (e) {
+      Utilities.sleep(2000); // rate limit: wait, then once more one by one
+      res = reqs.map(function (q) { try { Utilities.sleep(300); return UrlFetchApp.fetch(q.url, { muteHttpExceptions: true }); } catch (e2) { return { getContentText: function () { return JSON.stringify({ error: { message: e2.message } }); } }; } });
+    }
     batch.forEach(function (p, j) {
       p.organic = null; p.paid = null;
       var body = {};
