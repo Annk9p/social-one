@@ -1051,7 +1051,9 @@ function fbFeedPosts_(acc, pid, pt, start, end) {
     });
   }
   if (metric) PROPS.setProperty('FB_POST_METRIC', metric);
-  fbPostOrganic_(acc, posts, pt);
+  // organic views are extra: if Meta refuses them, the posts still load with their total views
+  try { fbPostOrganic_(acc, posts, pt); }
+  catch (e) { if (e.fbCode === 190) throw e; posts.forEach(function (p) { p.organic = null; }); fbPostDebug_(acc, { error: String(e.message).slice(0, 300) }); }
   return posts;
 }
 
@@ -1064,7 +1066,9 @@ function fbPostOrganic_(acc, posts, pt) {
     var reqs = batch.map(function (p) {
       return { url: 'https://graph.facebook.com/' + FB_V + '/' + p.id + '/insights?' + qs_({ metric: 'post_media_view', breakdown: 'is_from_ads', access_token: pt }), muteHttpExceptions: true };
     });
-    var res = UrlFetchApp.fetchAll ? UrlFetchApp.fetchAll(reqs) : reqs.map(function (q) { return UrlFetchApp.fetch(q.url, q); });
+    var res;
+    try { res = UrlFetchApp.fetchAll ? UrlFetchApp.fetchAll(reqs) : reqs.map(function (q) { return UrlFetchApp.fetch(q.url, q); }); }
+    catch (e) { res = reqs.map(function (q) { try { return UrlFetchApp.fetch(q.url, { muteHttpExceptions: true }); } catch (e2) { return { getContentText: function () { return JSON.stringify({ error: { message: e2.message } }); } }; } }); }
     batch.forEach(function (p, j) {
       p.organic = null; p.paid = null;
       var body = {};
@@ -1087,7 +1091,7 @@ function fbPostOrganic_(acc, posts, pt) {
       if (split) { p.organic = org; p.paid = paid; ok++; }
     });
   }
-  igDebug_(acc, 'fbpost_organic', { posts: posts.length, split: ok, failed: failed, sample: sample });
+  fbPostDebug_(acc, { posts: posts.length, split: ok, failed: failed, sample: sample });
 }
 
 function syncFacebook_(acc, full) { var a = arguments; return locked_(function () { return syncFacebookImpl_.apply(null, a); }, 240000); }
@@ -1308,6 +1312,11 @@ var IG_NAMES = { 'ig-eloop': 'Instagram Eloop', 'ig-moov': 'Instagram Moov' };
 var IG_SCOPES = 'instagram_basic,instagram_manage_insights';
 var IG_FMT = '2'; // 2: every media type (posts, carousels), not only Reels
 var IG_SUM_METRICS = ['views', 'total_interactions', 'likes', 'comments', 'shares', 'saves'];
+
+/** Own property for the organic-views probe, so a full or broken shared debug entry never hides it. */
+function fbPostDebug_(acc, obj) {
+  try { PROPS.setProperty('FB_DEBUG_post_' + acc, JSON.stringify({ acc: acc, at: now_(), organic: obj }).slice(0, 3000)); } catch (e) { /* debug only */ }
+}
 
 function igDebug_(acc, key, obj) {
   try {
