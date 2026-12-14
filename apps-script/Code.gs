@@ -692,7 +692,7 @@ var FB_METRICS = [
   { key: 'unfollows', names: ['page_daily_unfollows_unique', 'page_fan_removes_unique'] },
   { key: 'eng', names: ['page_post_engagements'] }, // includes clicks; kept for reference only
 ];
-var FB_FMT = '5'; // 5: every post format, not only Reels // bump when the way numbers are counted changes: next sync re-pulls the whole year
+var FB_FMT = '6'; // 6: a Reel's twin video post is not counted twice; 5: every post format, not only Reels // bump when the way numbers are counted changes: next sync re-pulls the whole year
 var FB_REEL_VIEW_METRICS = ['blue_reels_play_count', 'fb_reels_total_plays', 'total_video_views'];
 
 function fbGraph_(path, params, token) {
@@ -966,17 +966,19 @@ function fbPostInter_(pid, pt, start, end, acc) {
       if (r.error) throw new Error('Facebook: ' + r.error.message);
     }
   };
-  pages(pid + '/posts', 'id,created_time,reactions.summary(total_count).limit(0),comments.summary(total_count).limit(0),shares', function (p) {
+  pages(pid + '/posts', 'id,message,created_time,reactions.summary(total_count).limit(0),comments.summary(total_count).limit(0),shares', function (p) {
     var ym = Utilities.formatDate(new Date(p.created_time), TZ, 'yyyy-MM');
     var n = sumOf(p.reactions) + sumOf(p.comments) + ((p.shares && p.shares.count) || 0);
     seen[p.id] = true; seen[String(p.id).split('_').pop()] = true;
+    fbTwinKeys_(p.message, p.created_time).forEach(function (k) { seen['t|' + k] = true; });
     out[ym] = (out[ym] || 0) + n; stat.posts++; stat.postInter += n;
   });
   try {
-    pages(pid + '/video_reels', 'id,post_id,created_time,likes.summary(total_count).limit(0),comments.summary(total_count).limit(0)', function (v) {
+    pages(pid + '/video_reels', 'id,post_id,description,created_time,likes.summary(total_count).limit(0),comments.summary(total_count).limit(0)', function (v) {
       if (new Date(v.created_time) < start) return;
       stat.reels++;
-      if (seen[v.post_id] || seen[String(v.post_id || '').split('_').pop()] || seen[v.id]) { stat.reelsAlsoPosts++; return; }
+      if (seen[v.post_id] || seen[String(v.post_id || '').split('_').pop()] || seen[v.id] ||
+          fbTwinKeys_(v.description, v.created_time).some(function (k) { return seen['t|' + k]; })) { stat.reelsAlsoPosts++; return; }
       var ym = Utilities.formatDate(new Date(v.created_time), TZ, 'yyyy-MM'), n = sumOf(v.likes) + sumOf(v.comments);
       out[ym] = (out[ym] || 0) + n; stat.reelInter += n;
     });
@@ -987,6 +989,15 @@ function fbPostInter_(pid, pt, start, end, acc) {
 
 /** Page posts published from `start` with their format and views (post_media_view, or older names). */
 var FB_POST_VIEW_METRICS = ['post_media_view', 'post_impressions'];
+/** Some Pages publish a Reel and also get a separate video post for it in /posts (its own id, not the Reel's post_id).
+ *  Such a twin has the same text and the same minute: these keys find it (empty text never matches). */
+function fbTwinKeys_(text, created) {
+  var t = String(text || '').split('\n')[0].replace(/\s+/g, ' ').trim().slice(0, 60);
+  if (!t || !created) return [];
+  var ms = new Date(created).getTime();
+  return [-60000, 0, 60000].map(function (o) { return t + '|' + Utilities.formatDate(new Date(ms + o), TZ, 'yyyy-MM-dd HH:mm'); });
+}
+
 function fbFeedPosts_(acc, pid, pt, start, end) {
   var posts = [], r = fbGraph_(pid + '/posts', { fields: 'id,message,created_time,permalink_url,full_picture,attachments{media_type,type},reactions.summary(total_count).limit(0),comments.summary(total_count).limit(0),shares',
     since: Math.floor(start.getTime() / 1000), until: Math.floor(end.getTime() / 1000) + 86400, limit: 100 }, pt);
@@ -1073,7 +1084,7 @@ function syncFacebookImpl_(acc, full) {
     writeTable_('daily', daily);
 
     // 2) Reels (count per month, Top 5, views of the month's Reels)
-    var clips = readTable_('clips'), cIdx = index_(clips, ['account', 'id']), reelsOk = clips.some(function (c) { return c.account === acc; }), reelPosts = {};
+    var clips = readTable_('clips'), cIdx = index_(clips, ['account', 'id']), reelsOk = clips.some(function (c) { return c.account === acc; }), reelPosts = {}, reelTwins = {}, twinPosts = {};
     var fbSeen = {}, fbComplete = 0;
     try {
       var reelList = fbReels_(pid, pt, start);
@@ -1091,6 +1102,7 @@ function syncFacebookImpl_(acc, full) {
         row.shares = ''; row.saves = ''; row.format = 'Reel';
         row.thumb = v.picture || row.thumb || ''; if (v.length != null) row.duration = Math.round(+v.length);
         if (v.post_id) reelPosts[String(v.post_id)] = true, reelPosts[String(v.post_id).split('_').pop()] = true;
+        fbTwinKeys_(v.description, v.created_time).forEach(function (k) { reelTwins[k] = true; });
         row.source = 'facebook-api'; row.updated_at = ts;
       });
       reelsOk = true;
@@ -1102,6 +1114,7 @@ function syncFacebookImpl_(acc, full) {
       postList.forEach(function (p) {
         fbSeen[String(p.id)] = true;
         if (reelPosts[p.id] || reelPosts[String(p.id).split('_').pop()]) return; // already stored as a Reel
+        if (p.format === 'วิดีโอ' && fbTwinKeys_(p.message, p.created_time).some(function (k) { return reelTwins[k]; })) { twinPosts[acc + '|' + p.id] = true; return; }
         var key = acc + '|' + p.id, row = cIdx[key], title = String(p.message || '').split('\n')[0].slice(0, 150) || '(ไม่มีข้อความ)';
         if (!row) { row = { account: acc, id: p.id, type: ttGuessType(title), product: '', boosted: false }; clips.push(row); cIdx[key] = row; }
         row.title = title; row.url = p.permalink_url || '';
@@ -1115,6 +1128,8 @@ function syncFacebookImpl_(acc, full) {
         row.source = 'facebook-api'; row.updated_at = ts;
       });
     } catch (e) { if (e.fbCode === 190) throw e; log_('facebook', acc, 'warn', 'ดึงโพสต์ (รูป/ลิงก์/ข้อความ) ไม่ได้: ' + e.message); }
+    // a Reel's twin video post stored by earlier syncs is the same content: drop it
+    if (Object.keys(twinPosts).length) clips = clips.filter(function (c) { return !twinPosts[c.account + '|' + c.id]; });
     // posts and Reels deleted on the Page: only when both lists came back complete for the whole window
     if (fbComplete === 2) {
       var fbFrom = Utilities.formatDate(start, TZ, 'yyyy-MM-dd'), fbTo = ymd_(end) + ' 23:59';
