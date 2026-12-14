@@ -433,16 +433,20 @@ function importTikTokImpl_(only) {
   var known = {};
   readTable_('files').forEach(function (r) { known[r.file_id] = r; });
   var queue = Array.isArray(only) ? only : [];
+  // once: video exports imported before files could hide clips are read again
+  var recheck = !PROPS.getProperty('TT_FILE_TRUTH_V1'), videoFiles = {};
+  if (recheck) readTable_('files').forEach(function (r) { if (r.kind === 'videos') videoFiles[r.file_id] = true; });
   if (!Array.isArray(only)) ['tt-eloop', 'tt-moov'].forEach(function (acc) {
     try {
       var it = ttFolder_(acc).getFiles();
       while (it.hasNext()) {
         var f = it.next(), upd = f.getLastUpdated().toISOString();
-        if (known[f.getId()] && known[f.getId()].file_updated === upd) continue;
+        if (known[f.getId()] && known[f.getId()].file_updated === upd && !videoFiles[f.getId()]) continue;
         queue.push({ f: f, acc: acc, upd: upd });
       }
     } catch (e) { log_('tiktok', acc, 'warn', 'เปิดโฟลเดอร์ TikTok ใน Drive ไม่ได้: ' + e.message); }
   });
+  if (recheck && !Array.isArray(only)) PROPS.setProperty('TT_FILE_TRUTH_V1', now_());
   if (!queue.length) return [];
   queue.sort(function (a, b) { return a.upd < b.upd ? -1 : 1; }); // newest file wins
 
@@ -483,6 +487,12 @@ function importTikTokImpl_(only) {
         if (!row.type) row.type = c.type; // keep the team's own label
         row.source = 'tiktok-file'; row.updated_at = ts; row.format = row.format || 'วิดีโอ'; n++;
       });
+      var range = (p.name.match(/(\d{4})_(\d{2})_(\d{2})\s*-\s*(\d{4})_(\d{2})_(\d{2})/) || []);
+      if (r.kind === 'videos' && acc && r.clips.length && range.length) {
+        var from = range[1] + '-' + range[2] + '-' + range[3], to = range[4] + '-' + range[5] + '-' + range[6], inFile = {};
+        r.clips.forEach(function (c) { inFile[String(c.id)] = true; });
+        markRemoved_(clips, acc, inFile, function (c) { var d = String(c.posted).slice(0, 10); return d >= from && d <= to; }, ts, 'tiktok', 'file');
+      }
       if (r.audience.length) {
         var kind = r.audience[0].kind, asOf = Utilities.formatDate(q.f.getDateCreated(), TZ, 'yyyy-MM-dd');
         audience = audience.filter(function (a) { return !(a.account === acc && a.kind === kind); })
@@ -609,13 +619,19 @@ function writeTable_(name, objs) {
  * clip counts stop using them. Only called after a complete listing of the account for the window; a clip that shows up
  * again is restored. An empty listing while the sheet has clips is treated as a platform glitch and changes nothing.
  */
-function markRemoved_(clips, acc, seen, inWindow, ts, job) {
+function markRemoved_(clips, acc, seen, inWindow, ts, job, by) {
+  // by 'file': a TikTok Studio video export is the team's own list for its date range, so a clip it leaves out
+  // stays hidden even while the API still lists it; only a later file brings it back
+  by = by || 'api';
   var active = clips.filter(function (c) { return c.account === acc && inWindow(c) && !c.removed; });
   if (!Object.keys(seen).length && active.length) { log_(job, acc, 'warn', 'ไม่ได้ซ่อนคลิปที่หายไป เพราะแพลตฟอร์มส่งรายการว่างมา'); return 0; }
   var n = 0;
-  active.forEach(function (c) { if (!seen[String(c.id)]) { c.removed = ts; n++; } });
-  clips.forEach(function (c) { if (c.account === acc && c.removed && seen[String(c.id)]) c.removed = ''; });
-  if (n) log_(job, acc, 'ok', 'ซ่อนคลิปที่ลบหรือไม่แสดงบนแพลตฟอร์มแล้ว ' + n + ' คลิป');
+  active.forEach(function (c) { if (!seen[String(c.id)]) { c.removed = (by === 'file' ? 'file ' : '') + ts; n++; } });
+  clips.forEach(function (c) {
+    if (c.account !== acc || !c.removed || !seen[String(c.id)]) return;
+    if (by === 'file' || String(c.removed).indexOf('file') !== 0) c.removed = '';
+  });
+  if (n) log_(job, acc, 'ok', (by === 'file' ? 'ซ่อนคลิปที่ไม่อยู่ในไฟล์วิดีโอ TikTok Studio ' : 'ซ่อนคลิปที่ลบหรือไม่แสดงบนแพลตฟอร์มแล้ว ') + n + ' คลิป');
   return n;
 }
 

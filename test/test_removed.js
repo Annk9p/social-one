@@ -17,5 +17,13 @@ ctx.markRemoved_(clips, 'tt-eloop', { a: true, b: true }, inYear, 'T2', 'tiktok-
 t('clip that comes back is restored', !clips.find(c => c.id === 'b').removed);
 clips = rows();
 t('empty listing changes nothing', ctx.markRemoved_(clips, 'tt-eloop', {}, inYear, 'T3', 'tiktok-api') === 0 && !clips.some(c => c.removed));
+// a TikTok Studio video file wins over the API: the API listing again does not bring the clip back, a later file does
+clips = rows();
+ctx.markRemoved_(clips, 'tt-eloop', { a: true }, inYear, 'T4', 'tiktok', 'file');
+t('file hides a clip it leaves out', /^file /.test(clips.find(c => c.id === 'b').removed));
+ctx.markRemoved_(clips, 'tt-eloop', { a: true, b: true }, inYear, 'T5', 'tiktok-api');
+t('API listing does not restore a clip the file left out', /^file /.test(clips.find(c => c.id === 'b').removed));
+ctx.markRemoved_(clips, 'tt-eloop', { a: true, b: true }, inYear, 'T6', 'tiktok', 'file');
+t('a later file that lists it restores it', !clips.find(c => c.id === 'b').removed);
 console.log(`${pass} passed, ${fail} failed`);
 process.exitCode = fail ? 1 : 0;
