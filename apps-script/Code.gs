@@ -1182,8 +1182,13 @@ function syncFacebookImpl_(acc, full) {
     try {
       var postList = fbFeedPosts_(acc, pid, pt, start, end);
       if (postList.complete) fbComplete++;
+      var vsum = {}; // per month: organic "Views" (post_media_view) of Reel posts and of other posts, to compare with Business Suite
       postList.forEach(function (p) {
         fbSeen[String(p.id)] = true;
+        var isReel = reelPosts[p.id] || reelPosts[String(p.id).split('_').pop()] ||
+          (p.format === 'วิดีโอ' && fbTwinKeys_(p.message, p.created_time).some(function (k) { return reelTwins[k]; }));
+        var vym = Utilities.formatDate(new Date(p.created_time), TZ, 'yyyy-MM'), vb = (vsum[vym] = vsum[vym] || { reel: [0, 0], post: [0, 0] })[isReel ? 'reel' : 'post'];
+        vb[0]++; vb[1] += p.organic != null ? p.organic : (fbNum_(p.views) || 0);
         // a Reel's own post (by post_id, or same text and minute) is already stored as the Reel; drop any copy stored by earlier syncs
         if (reelPosts[p.id] || reelPosts[String(p.id).split('_').pop()] ||
             (p.format === 'วิดีโอ' && fbTwinKeys_(p.message, p.created_time).some(function (k) { return reelTwins[k]; }))) { twinPosts[acc + '|' + p.id] = true; return; }
@@ -1203,6 +1208,7 @@ function syncFacebookImpl_(acc, full) {
         row.source = 'facebook-api'; row.updated_at = ts;
       });
     } catch (e) { if (e.fbCode === 190) throw e; log_('facebook', acc, 'warn', 'ดึงโพสต์ (รูป/ลิงก์/ข้อความ) ไม่ได้: ' + e.message); }
+    try { if (typeof vsum !== 'undefined') PROPS.setProperty('FB_DEBUG_vsum_' + acc, JSON.stringify({ acc: acc, at: now_(), views_by_month: vsum }).slice(0, 3000)); } catch (e) { /* debug only */ }
     // a Reel's twin video post stored by earlier syncs is the same content: drop it
     if (Object.keys(twinPosts).length) clips = clips.filter(function (c) { return !twinPosts[c.account + '|' + c.id]; });
     // posts and Reels deleted on the Page: only when both lists came back complete for the whole window
