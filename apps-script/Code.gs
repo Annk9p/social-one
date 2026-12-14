@@ -849,7 +849,11 @@ function fbBackfillPending() {
   var pending = JSON.parse(PROPS.getProperty('FB_BACKFILL') || '[]');
   PROPS.deleteProperty('FB_BACKFILL');
   pending.forEach(function (acc) {
-    try { syncFacebook_(acc, true); } catch (e) { notify_('SOCIAL ONE: ดึงข้อมูลย้อนหลัง ' + FB_NAMES[acc] + ' ไม่สำเร็จ', e.message); }
+    try { syncFacebook_(acc, true); } catch (e) {
+      PROPS.setProperty('LAST_ERR_' + acc, 'ดึงข้อมูลทั้งปีไม่สำเร็จ: ' + e.message);
+      log_('facebook', acc, 'error', 'ดึงข้อมูลทั้งปีไม่สำเร็จ: ' + e.message);
+      notify_('SOCIAL ONE: ดึงข้อมูลย้อนหลัง ' + FB_NAMES[acc] + ' ไม่สำเร็จ', e.message);
+    }
   });
 }
 
