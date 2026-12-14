@@ -797,7 +797,13 @@
     "ประเภทคลิปในสไลด์": "clip types in the slides",
     "ทุกหน้าที่มีรายการคลิป (Short VDO: จำนวนคลิป วิวรวม และ Top 5 · Video Analysis · วิดีโอเด่น YouTube) ใช้เฉพาะประเภท": "every slide with a clip list (Short VDO: clips, total views and Top 5 · Video Analysis · YouTube top videos) uses only types",
     "บัญชีที่ไม่มีคลิปประเภทนี้จะไม่มีหน้า Video Analysis": "accounts without these types get no Video Analysis page",
-    "ใช้คลิปทุกประเภท": "all clip types are used"
+    "ใช้คลิปทุกประเภท": "all clip types are used",
+    "จัดอันดับคอนเทนต์ยอดนิยม แยกตามแบรนด์และแพลตฟอร์ม": "top content ranked by brand and platform",
+    "เรียงอันดับตาม": "rank by",
+    "อันดับ": "ranks",
+    "จากทั้งหมด": "of",
+    "แสดงเพิ่มอีก": "show next",
+    "โพสต์ · วิวเป็นยอดสะสมถึงวันที่ดึงข้อมูล โพสต์ต้นเดือนจึงได้เปรียบ · คลิกชื่อเพื่อเปิดโพสต์": "posts · views are lifetime totals up to the last sync, so early-month posts have an edge · click a title to open the post"
     };
   const EXACT_ONLY = new Set(["จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส.", "อา."]);
   const TH = /[฀-๿]/;

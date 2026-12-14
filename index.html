@@ -1393,6 +1393,45 @@ a.cal-row:hover .cal-rt { color: var(--rk); text-decoration: underline; }
 .dash-pair .dash-brandrow .dash-plats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 @container (min-width: 860px) { .dash-pair .dash-brandrow .dash-plats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 @media (max-width: 560px) { .dash-pair .dash-brandrow .dash-plats { grid-template-columns: minmax(0, 1fr); } }
+
+/* Content Ranking leaderboard */
+#c-sort { height: 36px; min-width: 150px; border-radius: 12px; padding: 0 34px 0 12px; background-position: right 10px center; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--omnix-fg); }
+.lb-sortg[hidden] { display: none; }
+.lb-podium { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.lb-card { position: relative; display: flex; flex-direction: column; border: 1px solid var(--omnix-border); border-radius: 18px; overflow: hidden; background: var(--omnix-surface); box-shadow: var(--shadow-card); min-width: 0; }
+.lb-card.lb-m1 { border-color: #F5C451; box-shadow: 0 0 0 2px rgb(245 196 81 / .35), var(--shadow-card); }
+.lb-card.lb-m2 { border-color: #CBD5E1; box-shadow: 0 0 0 2px rgb(148 163 184 / .3), var(--shadow-card); }
+.lb-card.lb-m3 { border-color: #F3B27A; box-shadow: 0 0 0 2px rgb(234 138 74 / .28), var(--shadow-card); }
+.lb-media { position: relative; display: block; text-decoration: none; }
+.lb-thumb, .lb-sthumb { position: relative; overflow: hidden; display: grid; place-items: center; background: var(--omnix-surface-2); }
+.lb-thumb { aspect-ratio: 16 / 9; width: 100%; }
+.lb-thumb .pico, .lb-sthumb .pico { margin: 0; }
+.lb-thumb .pico svg, .lb-thumb .pico img { width: 28px; height: 28px; }
+.lb-thumb img, .lb-sthumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.lb-medal { position: absolute; top: 10px; left: 10px; width: 34px; height: 34px; border-radius: 11px; font-size: 16px; box-shadow: 0 2px 6px rgb(0 0 0 / .2); }
+.lb-body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 0; }
+.lb-title { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-weight: 600; line-height: 1.4; color: var(--omnix-fg); text-decoration: none; }
+.lb-title:hover { color: var(--omnix-accent); }
+.lb-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 12.5px; color: var(--muted); }
+.lb-who { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.lb-who .blogo { width: 20px; height: 20px; border-radius: 6px; margin: 0; box-shadow: none; }
+.lb-who .pico { margin: 0; }
+.lb-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 8px 10px; margin-top: auto; padding-top: 10px; border-top: 1px solid var(--omnix-border); }
+.lb-stats > div { min-width: 0; }
+.lb-stats b { display: block; font-size: 18px; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.lb-stats small { font-size: 11.5px; color: var(--muted); }
+.lb-table { margin-top: 20px; }
+.lb-table table { min-width: 860px; }
+.lb-table td { vertical-align: middle; }
+.lb-item { display: flex; align-items: center; gap: 12px; min-width: 0; max-width: 460px; }
+.lb-sthumb { width: 72px; aspect-ratio: 16 / 9; border-radius: 8px; flex: 0 0 auto; }
+.lb-ttl { min-width: 0; display: flex; flex-direction: column; text-align: left; }
+.lb-ttl .clip { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: normal; }
+.lb-ttl small { font-size: 11.5px; color: var(--muted); }
+.lb-more { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; font-size: 13px; color: var(--muted); }
+.lb-empty { padding: 16px; margin: 0; color: var(--muted); }
+@media (max-width: 1024px) { .lb-podium { grid-template-columns: repeat(2, minmax(0, 1fr)); } .lb-podium .lb-m1 { grid-column: 1 / -1; } }
+@media (max-width: 640px) { .lb-podium { grid-template-columns: minmax(0, 1fr); } #c-sort { width: 100%; } }
 </style>
 </head>
 <body>
@@ -1511,15 +1550,16 @@ a.cal-row:hover .cal-rt { color: var(--rk); text-decoration: underline; }
 
   <section id="v-content" data-v="content" hidden>
     <div class="view-head"><div class="rk-hero">
-      <span class="rk-hero-ic"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="13" width="4.5" height="8" rx="1.6"/><rect x="9.75" y="8" width="4.5" height="13" rx="1.6"/><rect x="16.5" y="3" width="4.5" height="18" rx="1.6"/></svg></span>
-      <div><h1>Top Ranking คอนเทนต์</h1><p>จัดอันดับคอนเทนต์ตามการเข้าถึง การมีส่วนร่วม และประสิทธิภาพโดยรวม</p></div>
+      <span class="rk-hero-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg></span>
+      <div><h1>Content Ranking</h1><p>จัดอันดับคอนเทนต์ยอดนิยม แยกตามแบรนด์และแพลตฟอร์ม</p></div>
     </div></div>
 
     <div class="panel rk-filters" role="group" aria-label="ตัวกรองข้อมูล">
       <div class="rk-ftitle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h18l-7 8.5V20l-4-2v-5.5z"/></svg>ตัวกรองข้อมูล<span class="rk-sp"></span><button class="rk-reset" type="button" id="c-reset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>ล้างตัวกรองทั้งหมด</button><label class="rk-month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M16 3v4M8 3v4M3 10h18"/></svg><span>ช่วงเวลา</span><select id="f-month" aria-label="ช่วงเวลา (เดือนที่โพสต์)"></select></label></div>
       <div class="rk-row">
-        <div class="rk-g"><div class="rk-gl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9l1.5-5h13L20 9"/><path d="M4 9v11h16V9"/><path d="M4 9a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0"/></svg>ร้าน</div><div class="rk-chips" id="c-brand"></div></div>
+        <div class="rk-g"><div class="rk-gl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9l1.5-5h13L20 9"/><path d="M4 9v11h16V9"/><path d="M4 9a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0"/></svg>แบรนด์</div><div class="rk-chips" id="c-brand"></div></div>
         <div class="rk-g"><div class="rk-gl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>แพลตฟอร์ม</div><div class="rk-chips" id="c-plat"></div></div>
+        <div class="rk-g lb-sortg" id="c-sortg"><div class="rk-gl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h13M3 12h9M3 18h5"/><path d="M18 9v12M15 18l3 3 3-3"/></svg>เรียงตาม</div><select id="c-sort" aria-label="เรียงอันดับตาม"><option value="views">Views</option><option value="eng">Engagement</option><option value="likes">Likes</option><option value="comments">Comments</option><option value="shares">Shares</option><option value="vpd">วิวต่อวัน</option><option value="er">ER</option></select></div>
       </div>
       <div class="rk-row rk-split">
         <div class="rk-g rk-stack"><div class="rk-gl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg>รูปแบบคอนเทนต์</div><div class="rk-chips" id="c-formats"></div></div>
@@ -1536,11 +1576,6 @@ a.cal-row:hover .cal-rt { color: var(--rk); text-decoration: underline; }
         <button type="button" role="tab" data-ctab="trend" aria-selected="false"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="4" y="12" width="3.5" height="8" rx="1"/><rect x="10.25" y="8" width="3.5" height="12" rx="1"/><rect x="16.5" y="4" width="3.5" height="16" rx="1"/></svg>วิเคราะห์แนวโน้ม</button>
       </div>
       <div class="rk-tools">
-        <div class="seg" role="group" aria-label="เรียงตาม" id="sort-seg">
-          <button type="button" data-sort="views" aria-pressed="true">วิว</button>
-          <button type="button" data-sort="vpd" aria-pressed="false">วิวต่อวัน</button>
-          <button type="button" data-sort="er" aria-pressed="false">ER</button>
-        </div>
         <div class="rk-viewtoggle" role="group" aria-label="แสดงผล">
           <button type="button" data-cview="list" aria-pressed="true" aria-label="แสดงเป็นตาราง"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4" cy="6" r="1.2" fill="currentColor"/><circle cx="4" cy="12" r="1.2" fill="currentColor"/><circle cx="4" cy="18" r="1.2" fill="currentColor"/></svg></button>
           <button type="button" data-cview="grid" aria-pressed="false" aria-label="แสดงเป็นการ์ด"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></button>
@@ -1730,7 +1765,7 @@ a.cal-row:hover .cal-rt { color: var(--rk); text-decoration: underline; }
   </div>
 </div>
 
-<script src="assets/i18n.js?v=13"></script>
+<script src="assets/i18n.js?v=14"></script>
 <script>
 (function () {
   const MONTHS = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
@@ -2136,6 +2171,19 @@ a.cal-row:hover .cal-rt { color: var(--rk); text-decoration: underline; }
   const cTypes = new Set(), cFormats = new Set();
   const FORMAT_ORDER = ['วิดีโอ', 'Reel', 'Shorts', 'วิดีโอยาว', 'Live', 'รูปภาพ', 'อัลบั้ม', 'ลิงก์', 'ข้อความ', 'อีเวนต์', 'อื่นๆ'];
   const fmtDate = d => `${d.getDate()} ${MONTHS[d.getMonth()]}`;
+  // TikTok (x-expires, seconds) and Facebook/Instagram (oe, hex seconds) cover links stop working at a set time;
+  // an expired one would only produce a 403, so it is dropped and the platform icon is shown instead
+  const freshThumb = u => {
+    if (!u) return '';
+    try {
+      const q = new URL(u).searchParams, now = Date.now() / 1000;
+      const tt = q.get('x-expires'), oe = q.get('oe');
+      if (tt && +tt < now) return '';
+      if (oe && /^[0-9a-f]+$/i.test(oe) && parseInt(oe, 16) < now) return '';
+    } catch (e) { return ''; }
+    return u;
+  };
+  const durTxt = s => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; }; // seconds → m:ss / h:mm:ss
   let clipQuery = '';
   $('#q').addEventListener('input', e => {
     clipQuery = e.target.value.trim().toLowerCase();
@@ -2143,6 +2191,18 @@ a.cal-row:hover .cal-rt { color: var(--rk); text-decoration: underline; }
   });
   // Top Ranking: state for tabs and view
   let cTab = 'rank', cView = 'list', cMonthPicked = false;
+  // Content Ranking (leaderboard): rows shown below the top 3, grows with "แสดงเพิ่ม"
+  const LB_PAGE = 20;
+  let lbLimit = LB_PAGE, lbKeepLimit = false;
+  const LB_SORT = {
+    views: { label: 'Views', val: c => c.views || 0 },
+    eng: { label: 'Engagement', val: c => (c.likes || 0) + (c.comments || 0) + (c.shares || 0) + (c.saves || 0) },
+    likes: { label: 'Likes', val: c => c.likes || 0 },
+    comments: { label: 'Comments', val: c => c.comments || 0 },
+    shares: { label: 'Shares', val: c => c.shares || 0 },
+    vpd: { label: 'วิวเฉลี่ยต่อวัน', val: c => c.vpd || 0 },
+    er: { label: 'ER', val: c => c.er || 0 },
+  };
   const ymOf = c => c.posted.getFullYear() + '-' + String(c.posted.getMonth() + 1).padStart(2, '0');
   const ymAdd = (ym, n) => { const d = new Date(+ym.slice(0, 4), +ym.slice(5, 7) - 1 + n, 1); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
   const ymLabel = ym => `${MONTHS[+ym.slice(5) - 1]} ${ym.slice(0, 4)}`;
@@ -2224,12 +2284,17 @@ a.cal-row:hover .cal-rt { color: var(--rk); text-decoration: underline; }
     document.querySelectorAll('[data-cview]').forEach(b => b.setAttribute('aria-pressed', b.dataset.cview === cView));
     $('[data-ctabpane="list"]').hidden = cTab === 'trend';
     $('[data-ctabpane="trend"]').hidden = cTab !== 'trend';
-    $('#sort-seg').hidden = cTab !== 'rank';
-    document.querySelector('.rk-viewtoggle').hidden = cTab === 'trend';
+    $('#c-sortg').hidden = cTab !== 'rank';
+    document.querySelector('.rk-viewtoggle').hidden = cTab !== 'all';
+    if (!LB_SORT[sortKey]) sortKey = 'views';
+    $('#c-sort').value = sortKey;
+    if (!lbKeepLimit) lbLimit = LB_PAGE;
+    lbKeepLimit = false;
 
     if (cTab === 'trend') { renderContentTrend(span, accs, mi, multi, rowsAll); return; }
-    const rows = cTab === 'all' ? [...rowsAll].sort((p, q) => q.posted - p.posted) : [...rowsAll].sort((p, q) => q[sortKey] - p[sortKey]);
-    const sortLbl = { views: 'วิว', vpd: 'วิวเฉลี่ยต่อวัน', er: 'ER' }[sortKey];
+    if (cTab === 'rank') { renderLeaderboard(rowsAll, mLabel); return; }
+    const rows = [...rowsAll].sort((p, q) => q.posted - p.posted);
+    const sortLbl = LB_SORT[sortKey].label;
     $('#rank-title').textContent = cTab === 'all' ? `คอนเทนต์ทั้งหมด ${mLabel} · ล่าสุดก่อน` : `อันดับคอนเทนต์ ${mLabel} · เรียงตาม${sortLbl}`;
     $('#rank-desc').textContent = `${fmt(rows.length)} โพสต์ · วิวเป็นยอดสะสมถึงวันที่ดึงข้อมูล โพสต์ต้นเดือนจึงได้เปรียบ ดูวิวต่อวันประกอบ · คลิกชื่อเพื่อเปิดโพสต์`;
     const medal = i => cTab === 'rank' && i < 3 ? `<span class="rk-medal m${i + 1}">${i + 1}</span>` : `<span class="rk-rank">${i + 1}</span>`;
@@ -2252,6 +2317,51 @@ a.cal-row:hover .cal-rt { color: var(--rk); text-decoration: underline; }
         <td><b>${fmt(c.views)}</b></td><td>${fmt(c.vpd)}</td><td>${fmt(c.likes)}</td><td>${fmt(c.comments)}</td><td>${fmt(c.shares)}</td><td>${fmt(c.saves)}</td><td>${pct(c.er, 2)}</td>
         <td><input type="checkbox" class="boost-cb" id="b-${c.acc}-${c.id}" data-id="${c.id}" data-acc="${c.acc}" ${c.boosted ? 'checked' : ''} aria-label="โพสต์นี้ถูกบูสต์"></td></tr>`).join('')
       + `</tbody></table>`;
+  }
+
+
+  /* ---------- Content Ranking: top 3 cards + ranking table (rank 4 onward) ---------- */
+  function renderLeaderboard(list, mLabel) {
+    const metric = LB_SORT[sortKey] || LB_SORT.views;
+    const rows = [...list].sort((p, q) => metric.val(q) - metric.val(p) || (q.views || 0) - (p.views || 0));
+    $('#rank-title').textContent = `อันดับคอนเทนต์ ${mLabel} · เรียงตาม ${metric.label}`;
+    $('#rank-desc').textContent = `${fmt(rows.length)} โพสต์ · วิวเป็นยอดสะสมถึงวันที่ดึงข้อมูล โพสต์ต้นเดือนจึงได้เปรียบ · คลิกชื่อเพื่อเปิดโพสต์`;
+    if (!rows.length) { $('#content-table').innerHTML = '<p class="lb-empty">ไม่มีคอนเทนต์ตามตัวกรองที่เลือก</p>'; return; }
+    const engOfClip = LB_SORT.eng.val;
+    const title = c => esc(c.title || '(ไม่มีชื่อ)');
+    // cover image: links from TikTok/Facebook/Instagram can expire, so the platform icon sits underneath as the fallback
+    const cover = (c, a, cls, withDur) => `<span class="${cls}">${pIco(a.platform)}${c.thumb ? `<img src="${esc(c.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}${withDur && c.dur ? `<span class="pop-dur">${durTxt(c.dur)}</span>` : ''}</span>`;
+    const link = (c, inner, cls) => `<a class="${cls}" href="${esc(clipUrl(c))}" target="_blank" rel="noopener">${inner}</a>`;
+    const brandCell = a => `<span class="lb-who">${bLogo(a.brand)}<span>${esc(a.brand)}</span></span>`;
+    const platCell = a => `<span class="lb-who">${pIco(a.platform)}<span>${esc(a.platform)}</span></span>`;
+    const podium = rows.slice(0, 3).map((c, i) => {
+      const a = accById(c.acc) || { brand: '–', platform: '' };
+      return `<article class="lb-card lb-m${i + 1}">
+        ${link(c, `${cover(c, a, 'lb-thumb', true)}<span class="rk-medal m${i + 1} lb-medal">${i + 1}</span>`, 'lb-media')}
+        <div class="lb-body">
+          ${link(c, title(c), 'lb-title')}
+          <div class="lb-meta">${brandCell(a)}${platCell(a)}<span>${fmtDate(c.posted)} ${c.posted.getFullYear()}</span></div>
+          <div class="lb-stats">
+            <div><b>${fmtC(c.views || 0)}</b><small>Views</small></div>
+            <div><b>${fmtC(engOfClip(c))}</b><small>Engagement</small></div>
+            <div><b>${c.likes == null ? '–' : fmtC(c.likes)}</b><small>Likes</small></div>
+          </div>
+        </div>
+      </article>`;
+    }).join('');
+    const rest = rows.slice(3), shown = rest.slice(0, lbLimit);
+    const num = v => v == null ? '<span class="em">–</span>' : fmt(v);
+    const table = rest.length ? `<div class="tbl lb-table"><table><thead><tr><th>#</th><th style="text-align:left">Content</th><th style="text-align:left">Brand</th><th style="text-align:left">Platform</th><th>Views</th><th>Likes</th><th>Comments</th><th>Shares</th><th>ER</th></tr></thead><tbody>`
+      + shown.map((c, i) => {
+        const a = accById(c.acc) || { brand: '–', platform: '' };
+        return `<tr><td class="rank"><span class="rk-rank">${i + 4}</span></td>
+          <td><div class="lb-item">${cover(c, a, 'lb-sthumb', false)}<div class="lb-ttl">${link(c, title(c), 'clip')}<small>${fmtDate(c.posted)} · ${esc(fmtOf(c))}${c.dur ? ` · ${durTxt(c.dur)}` : ''}</small></div></div></td>
+          <td style="text-align:left">${brandCell(a)}</td><td style="text-align:left">${platCell(a)}</td>
+          <td><b>${num(c.views)}</b></td><td>${num(c.likes)}</td><td>${num(c.comments)}</td><td>${num(c.shares)}</td><td>${pct(c.er, 2)}</td></tr>`;
+      }).join('') + '</tbody></table></div>'
+      + `<div class="lb-more"><span>อันดับ 1–${fmt(3 + shown.length)} จากทั้งหมด ${fmt(rows.length)}</span>${shown.length < rest.length ? `<button class="btn" type="button" id="lb-more">แสดงเพิ่มอีก ${fmt(Math.min(LB_PAGE, rest.length - shown.length))} อันดับ</button>` : ''}</div>`
+      : '';
+    $('#content-table').innerHTML = `<div class="lb-podium">${podium}</div>${table}`;
   }
 
   function renderContentTrend(span, accs, mi, multi, rowsAll) {
@@ -3391,7 +3501,6 @@ a.cal-row:hover .cal-rt { color: var(--rk); text-decoration: underline; }
     const top = [...monthClips].sort((x, y) => (y.views || 0) - (x.views || 0)).slice(0, 5);
     $('#h-top-desc').textContent = `${fmt(monthClips.length)} โพสต์ที่ลงใน ${mLabel} · 5 อันดับวิวสูงสุด`;
     const titleCell = c => { const t = esc(c.title || '(ไม่มีชื่อ)'); return c.url ? `<a href="${esc(c.url)}" target="_blank" rel="noopener" title="${t}">${t}</a>` : `<span title="${t}">${t}</span>`; };
-    const durTxt = s => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${x}` : `${m}:${x}`; };
     // cover image from the platform (links from TikTok/Facebook/Instagram expire, so the platform icon stays underneath as a fallback)
     const thumb = (c, a, big) => `<span class="${big ? 'pop-thumb' : 'dash-thumb'}">${pIco(a.platform)}${c.thumb ? `<img src="${esc(c.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}${big && c.dur ? `<span class="pop-dur">${durTxt(c.dur)}</span>` : ''}</span>`;
     $('#h-top').innerHTML = top.length ? top.map(c => { const a = accById(c.acc); return `<article class="pop-item">
@@ -3526,8 +3635,7 @@ a.cal-row:hover .cal-rt { color: var(--rk); text-decoration: underline; }
       if (accPlat !== 'all' && !ACCOUNTS.some(x => x.platform === accPlat && (accBrand === 'all' || x.brand === accBrand))) accPlat = 'all';
       renderAccount();
     }
-    const so = e.target.closest('[data-sort]');
-    if (so) { sortKey = so.dataset.sort; document.querySelectorAll('#sort-seg button').forEach(x => x.setAttribute('aria-pressed', x === so)); renderContent(); }
+    if (e.target.closest('#lb-more')) { lbLimit += LB_PAGE; lbKeepLimit = true; renderContent(); }
     const rb = e.target.closest('[data-rbrand]');
     if (rb) { repBrand = rb.dataset.rbrand; renderReport(); }
     const rm = e.target.closest('[data-repmonth]');
@@ -3538,6 +3646,7 @@ a.cal-row:hover .cal-rt { color: var(--rk); text-decoration: underline; }
     if (mm) { curMetric = mm.dataset.metric; renderAccount(); }
   });
   $('#f-month').addEventListener('change', () => { cMonthPicked = true; renderContent(); });
+  $('#c-sort').addEventListener('change', e => { sortKey = e.target.value; renderContent(); });
   $('#h-month').addEventListener('change', () => { hMonthPicked = true; renderHome(); });
 
   /* ---------- calendar view: published content per day ---------- */
@@ -3734,7 +3843,7 @@ a.cal-row:hover .cal-rt { color: var(--rk); text-decoration: underline; }
     });
     const liveClipAccs = new Set((j.clips || []).map(c => c.acc));
     for (let i = CLIPS.length - 1; i >= 0; i--) if (liveClipAccs.has(CLIPS[i].acc)) CLIPS.splice(i, 1);
-    (j.clips || []).forEach(c => { const k = mkClip(c.acc, [c.title, c.id, c.posted, c.views, c.likes, c.comments, c.shares, c.saves, c.type || 'สินค้า', c.product || ''], c.url); k.boosted = !!c.boosted; k.format = c.format || ''; k.thumb = c.thumb || (/^yt-/.test(c.acc) ? `https://i.ytimg.com/vi/${encodeURIComponent(c.id)}/mqdefault.jpg` : ''); k.dur = c.duration == null ? null : +c.duration; CLIPS.push(k); });
+    (j.clips || []).forEach(c => { const k = mkClip(c.acc, [c.title, c.id, c.posted, c.views, c.likes, c.comments, c.shares, c.saves, c.type || 'สินค้า', c.product || ''], c.url); k.boosted = !!c.boosted; k.format = c.format || ''; k.thumb = freshThumb(c.thumb) || (/^yt-/.test(c.acc) ? `https://i.ytimg.com/vi/${encodeURIComponent(c.id)}/mqdefault.jpg` : ''); k.dur = c.duration == null ? null : +c.duration; CLIPS.push(k); });
     Object.entries(j.audience || {}).forEach(([id, au]) => {
       const days = {};
       (au.activity || []).forEach(([label, v]) => { const [d, h] = label.split(' '); (days[d] = days[d] || Array(24).fill(null))[+h] = v; });
