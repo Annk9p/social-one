@@ -696,7 +696,7 @@ var FB_METRICS = [
   { key: 'unfollows', names: ['page_daily_unfollows_unique', 'page_fan_removes_unique'] },
   { key: 'eng', names: ['page_post_engagements'] }, // includes clicks; kept for reference only
 ];
-var FB_FMT = '6'; // 6: a Reel's twin video post is not counted twice; 5: every post format, not only Reels // bump when the way numbers are counted changes: next sync re-pulls the whole year
+var FB_FMT = '7'; // 7: post views in smaller batches, stale Reel copies dropped; 6: a Reel's twin video post is not counted twice; 5: every post format, not only Reels // bump when the way numbers are counted changes: next sync re-pulls the whole year
 var FB_REEL_VIEW_METRICS = ['blue_reels_play_count', 'fb_reels_total_plays', 'total_video_views'];
 
 function fbGraph_(path, params, token) {
@@ -1035,8 +1035,8 @@ function fbFeedPosts_(acc, pid, pt, start, end) {
     p.format = !a ? 'ข้อความ' : (FMT[mt] || (/album/.test(mt) ? 'อัลบั้ม' : /video/.test(mt) ? 'วิดีโอ' : /photo/.test(mt) ? 'รูปภาพ' : /link|share/.test(mt) ? 'ลิงก์' : 'อื่นๆ'));
   });
   var metric = PROPS.getProperty('FB_POST_METRIC');
-  for (var i = 0; i < posts.length; i += 50) {
-    var batch = posts.slice(i, i + 50), got = null, tries = metric ? [metric] : FB_POST_VIEW_METRICS;
+  for (var i = 0; i < posts.length; i += 20) { // 20 ids keep the URL under UrlFetch's length limit (Page post ids are long)
+    var batch = posts.slice(i, i + 20), got = null, tries = metric ? [metric] : FB_POST_VIEW_METRICS;
     for (var t = 0; t < tries.length && !got; t++) {
       try { got = fbGraph_('', { ids: batch.map(function (p) { return p.id; }).join(','), fields: 'insights.metric(' + tries[t] + '){values}' }, pt); metric = tries[t]; }
       catch (e) { if (e.fbCode === 190) throw e; igDebug_(acc, 'fbpost_' + tries[t], e.message.slice(0, 200)); }
@@ -1135,8 +1135,9 @@ function syncFacebookImpl_(acc, full) {
       if (postList.complete) fbComplete++;
       postList.forEach(function (p) {
         fbSeen[String(p.id)] = true;
-        if (reelPosts[p.id] || reelPosts[String(p.id).split('_').pop()]) return; // already stored as a Reel
-        if (p.format === 'วิดีโอ' && fbTwinKeys_(p.message, p.created_time).some(function (k) { return reelTwins[k]; })) { twinPosts[acc + '|' + p.id] = true; return; }
+        // a Reel's own post (by post_id, or same text and minute) is already stored as the Reel; drop any copy stored by earlier syncs
+        if (reelPosts[p.id] || reelPosts[String(p.id).split('_').pop()] ||
+            (p.format === 'วิดีโอ' && fbTwinKeys_(p.message, p.created_time).some(function (k) { return reelTwins[k]; }))) { twinPosts[acc + '|' + p.id] = true; return; }
         var key = acc + '|' + p.id, row = cIdx[key], title = String(p.message || '').split('\n')[0].slice(0, 150) || '(ไม่มีข้อความ)';
         if (!row) { row = { account: acc, id: p.id, type: ttGuessType(title), product: '', boosted: false }; clips.push(row); cIdx[key] = row; }
         row.title = title; row.url = p.permalink_url || '';
