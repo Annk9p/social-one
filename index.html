@@ -3893,6 +3893,18 @@ a.cal-row:hover .cal-rt { color: var(--rk); text-decoration: underline; }
   const editing = () => { const a = document.activeElement; return !!(a && a.closest('.ox-main') && a.matches('textarea, input:not([type="search"]), [contenteditable="true"]')); };
   function renderFresh() { if (editing()) { renderPending = true; return; } renderPending = false; route(); }
   document.addEventListener('focusout', () => { if (renderPending) setTimeout(() => { if (!editing()) renderFresh(); }, 0); });
+  function waitBackground(acc) {
+    const before = (sysLast(acc) || '');
+    let n = 0;
+    const tick = async () => {
+      if (++n > 10) return;
+      try { await refreshLive(); } catch (e) { /* try again next minute */ }
+      if ((sysLast(acc) || '') !== before) { sysMsg('#yt-msg', `ดึงข้อมูลทั้งปีของ ${accById(acc) ? accById(acc).name : acc} เสร็จแล้ว`); return; }
+      setTimeout(tick, 60000);
+    };
+    setTimeout(tick, 60000);
+  }
+  function sysLast(acc) { const s = SYS && SYS[acc]; return s && s.lastSync; }
   async function refreshLive() {
     const j = await (await fetch(DATA_URL, { cache: 'no-store' })).json();
     if (j.ok) { applyLive(j); renderFresh(); dataCache.put(j); }
@@ -4167,6 +4179,8 @@ a.cal-row:hover .cal-rt { color: var(--rk); text-decoration: underline; }
       if (act === 'fbpage') { body.pageId = $('#fbsel-' + acc).value; if (!body.pageId) { b.disabled = false; b.textContent = label; sysMsg(where, 'ยังไม่ได้เลือกเพจ เลือกจากรายการก่อน หรือกดเชื่อมด้วย Facebook แทน', true); return; } }
       const j = await admin(body);
       await refreshLive();
+      // a whole-year pull runs in the background: keep checking until its new sync time arrives (up to ~10 min)
+      if (Array.isArray(j.report) && j.report.some(r => /เบื้องหลัง/.test(r))) waitBackground(acc);
       sysMsg(where, /disconnect/.test(act) ? `ยกเลิกการเชื่อม ${accById(acc) ? accById(acc).name : (acc === 'ig-eloop' ? 'Instagram Eloop' : 'Instagram Moov')} แล้ว` : act === 'fbpage' ? `เลือกเพจให้ ${accById(acc).name} แล้ว ระบบกำลังดึงข้อมูลย้อนหลัง ใช้เวลาไม่กี่นาที` : esc((j.report || []).join(' · ') || 'เสร็จแล้ว'));
     } catch (err) {
       b.disabled = false; b.textContent = label;
