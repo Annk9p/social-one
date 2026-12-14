@@ -2998,6 +2998,37 @@ a.cal-row:hover .cal-rt { color: var(--rk); text-decoration: underline; }
     im.onerror = () => res(null);
     im.src = src;
   });
+  // Clip cover for the deck, cropped to a 9:16 card. Platform CDNs block direct reads (CORS), so fall back to the system's proxy.
+  const coverData = async url => {
+    if (!url) return null;
+    const asDataUrl = blob => new Promise(res => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => res(null); r.readAsDataURL(blob); });
+    // Meta's image servers answer 5xx/429 now and then: try a few times; YouTube may lack the large size, so fall back to hqdefault
+    const urls = [url].concat(/ytimg\.com/.test(url) ? [url.replace(/\/[^/]+\.jpg.*$/, '/hqdefault.jpg')] : []);
+    const wait = ms => new Promise(r => setTimeout(r, ms));
+    let src = null;
+    for (const u of urls) {
+      for (let t = 0; t < 3 && !src; t++) {
+        try { const r = await fetch(u, { mode: 'cors' }); if (r.ok && /^image\//.test(r.headers.get('content-type') || '')) src = await asDataUrl(await r.blob()); } catch (e) { /* blocked: use the proxy */ }
+        if (!src) try { const j = await (await fetch(`${DATA_URL}?api=thumb&u=${encodeURIComponent(u)}`)).json(); if (j.ok) src = j.data; } catch (e) { /* try again */ }
+        if (!src) await wait(600 * (t + 1));
+      }
+      if (src) break;
+    }
+    if (!src) return null;
+    return new Promise(res => {
+      const im = new Image();
+      im.onload = () => {
+        try {
+          const W = 300, H = 533, c = document.createElement('canvas'); c.width = W; c.height = H;
+          const k = Math.max(W / im.naturalWidth, H / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k;
+          c.getContext('2d').drawImage(im, (W - w) / 2, (H - h) / 2, w, h);
+          res(c.toDataURL('image/jpeg', 0.85));
+        } catch (e) { res(null); }
+      };
+      im.onerror = () => res(null);
+      im.src = src;
+    });
+  };
   // Deck look follows the team's "Content OKR 2026" file: Kanit headings, Sarabun text, red accent, dark panel headers.
   const SL = { head: 'Kanit', body: 'Sarabun', ink: '1F1F1F', muted: '6B6B6B', line: 'D9D9D9', soft: 'F4F4F5', red: 'E02424', blue: '1A56DB',
     dark: '1F1F1F', navy: '0F172A', yellow: 'FFFF00', green: '86EFAC', good: '15803D', crit: 'DC2626', goodBg: 'DCFCE7', critBg: 'FEE2E2',
@@ -3219,32 +3250,43 @@ a.cal-row:hover .cal-rt { color: var(--rk); text-decoration: underline; }
     // Video Analysis per account
     const VA_LABEL = { TikTok: 'Tiktok', Facebook: 'FB Reels', YouTube: 'Short YT', Instagram: 'IG Reels' };
     const median = arr => { const s2 = [...arr].sort((x, y) => x - y), h = s2.length >> 1; return s2.length % 2 ? s2[h] : (s2[h - 1] + s2[h]) / 2; };
-    const vaSlide = a => {
-      if (!a || !sel(a.platform)) return;
+    const vaPicks = a => {
       const all = clipsFor(a.id, mi), filtered = !!(slTypes && slTypes.size);
       const pool = filtered ? all.filter(c => slTypes.has(c.type)) : all;
+      const sorted = [...pool].sort((x, y) => y.views - x.views);
+      return { all, filtered, pool, sorted, picks: sorted.length ? [['top', sorted[0]], ...(sorted.length > 1 ? [['low', sorted[sorted.length - 1]]] : [])] : [] };
+    };
+    // covers of the clips on the Video Analysis pages, loaded before the pages are drawn
+    const COVER = {};
+    await Promise.all(brands.flatMap(b => ['TikTok', 'Facebook', 'YouTube', 'Instagram'].map(pl => acc(b, pl))).filter(a => a && sel(a.platform))
+      .flatMap(a => vaPicks(a).picks.map(([, c]) => c)).map(async c => { COVER[c.acc + '|' + c.id] = await coverData(c.thumb); }));
+    const vaSlide = a => {
+      if (!a || !sel(a.platform)) return;
+      const { all, filtered, pool, sorted } = vaPicks(a);
       if (!pool.length) return;
-      const sorted = [...pool].sort((x, y) => y.views - x.views), med = median(all.map(c => c.views));
+      const med = median(all.map(c => c.views));
       const tv = all.reduce((x, c) => x + c.views, 0), erAll = tv ? all.reduce((x, c) => x + c.likes + c.comments + c.shares + c.saves, 0) / tv * 100 : 0;
       const s = slide();
       title(s, [['Video Analysis ', 0], [`${VA_LABEL[a.platform]} ${a.brand}`, 1]], 28);
       s.addText(filtered ? `${pool.length} จาก ${all.length} คลิปใน ${mTh} 2026 · ประเภท ${[...slTypes].join(', ')} · คลิปวิวสูงสุดและต่ำสุด` : `${all.length} คลิปใน ${mTh} 2026 · คลิปวิวสูงสุดและต่ำสุดของเดือน`, T({ x: 0.66, y: 0.76, w: 7.8, h: 0.3, fontSize: 11, color: SL.muted, valign: 'middle' }));
       brandLogo(s, a.brand);
-      const picks = [['top', sorted[0]], ...(sorted.length > 1 ? [['low', sorted[sorted.length - 1]]] : [])];
+      const picks = vaPicks(a).picks;
       picks.forEach(([kind, c], i) => {
         const x = 0.45 + i * 6.3, w = 6.13, k = filtered ? `va-${a.id}-${kind}-${c.id}` : `va-${a.id}-${kind}`, y0 = 1.58;
         panel(s, x, y0, w, 5.52, (kind === 'top' ? '⭐ TOP VIEWS' : '🔽 Lowest-Viewed') + (filtered ? ' (ประเภทที่เลือก)' : ''), { color: kind === 'top' ? 'D32F2F' : '010101', pill: `Creator : ${noteVal(k + '-creator') || '…'}`, link: clipUrl(c) });
         // clip card
         s.addShape(p.ShapeType.roundRect, { x: x + 0.2, y: y0 + 0.62, w: w - 0.4, h: 1.88, fill: { color: SL.soft }, line: { color: SL.soft }, rectRadius: 0.08 });
-        icon(s, a.platform, x + 0.35, y0 + 0.74, 0.3);
-        s.addText([{ text: cut(c.title, 110), options: { bold: true, hyperlink: { url: clipUrl(c) }, color: SL.ink, breakLine: true } }, { text: `โพสต์ ${fmtDate(c.posted)} · ${c.type || 'ไม่ระบุประเภท'} · ${fmtOf(c)}`, options: { fontSize: 8.5, color: SL.muted } }],
-          T({ x: x + 0.75, y: y0 + 0.7, w: w - 1.1, h: 0.78, fontSize: 10.5 }));
+        const cov = COVER[c.acc + '|' + c.id], o = cov ? 0.95 : 0; // cover on the left of the card, the rest moves right
+        if (cov) s.addImage({ data: cov, x: x + 0.32, y: y0 + 0.7, w: 0.78, h: 1.38, hyperlink: { url: clipUrl(c) }, rounding: false });
+        icon(s, a.platform, x + 0.35 + o, y0 + 0.74, 0.3);
+        s.addText([{ text: cut(c.title, cov ? 90 : 110), options: { bold: true, hyperlink: { url: clipUrl(c) }, color: SL.ink, breakLine: true } }, { text: `โพสต์ ${fmtDate(c.posted)} · ${c.type || 'ไม่ระบุประเภท'} · ${fmtOf(c)}`, options: { fontSize: 8.5, color: SL.muted } }],
+          T({ x: x + 0.75 + o, y: y0 + 0.7, w: w - 1.1 - o, h: 0.78, fontSize: cov ? 10 : 10.5 }));
         const nums = [['ยอดดู', fmt(c.views)], ['ไลก์', fmt(c.likes)], ['คอมเมนต์', fmt(c.comments)], ['แชร์', fmt(c.shares)], ['เซฟ', fmt(c.saves)], ['วิว/วัน', fmt(c.vpd)]];
-        const nw = (w - 0.6) / nums.length;
-        nums.forEach(([lb, v], j) => s.addText([{ text: lb, options: { fontSize: 8, color: SL.muted, breakLine: true } }, { text: v, options: { fontFace: SL.head, bold: true, fontSize: 13 } }],
-          T({ x: x + 0.3 + j * nw, y: y0 + 1.5, w: nw, h: 0.55, valign: 'middle' })));
+        const nw = (w - 0.6 - o) / nums.length;
+        nums.forEach(([lb, v], j) => s.addText([{ text: lb, options: { fontSize: 8, color: SL.muted, breakLine: true } }, { text: v, options: { fontFace: SL.head, bold: true, fontSize: cov ? 12 : 13 } }],
+          T({ x: x + 0.3 + o + j * nw, y: y0 + 1.5, w: nw, h: 0.55, valign: 'middle' })));
         s.addText(kind === 'top' ? `วิวสูงกว่าค่ากลางของเดือน ${(c.views / med).toFixed(1)} เท่า · ER ${pct(c.er, 2)} (เฉลี่ยเดือน ${pct(erAll, 2)})` : `วิวเป็น ${(c.views / med * 100).toFixed(0)}% ของค่ากลางของเดือน · ER ${pct(c.er, 2)} (เฉลี่ยเดือน ${pct(erAll, 2)})`,
-          T({ x: x + 0.3, y: y0 + 2.1, w: w - 0.6, h: 0.32, fontSize: 8.5, color: SL.muted, valign: 'middle' }));
+          T({ x: x + 0.3 + o, y: y0 + 2.1, w: w - 0.6 - o, h: 0.32, fontSize: 8.5, color: SL.muted, valign: 'middle' }));
         // analysis box
         s.addShape(p.ShapeType.roundRect, { x: x + 0.2, y: y0 + 2.62, w: w - 0.4, h: 2.75, fill: { color: 'FFFFFF' }, line: { color: '9CA3AF', width: 1, dashType: 'dash' }, rectRadius: 0.1 });
         const team = [['ด้านเนื้อหา (Content)', 'content'], ['การเปิดคลิป (Hook)', 'hook'], ['การตัดต่อและงานภาพ (Editing & Pacing)', 'edit'], ['สิ่งที่ควรปรับปรุง', 'fix']].map(([lb, f]) => [lb, noteVal(`${k}-${f}`)]);

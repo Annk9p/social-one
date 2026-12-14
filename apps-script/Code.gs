@@ -126,6 +126,23 @@ function saveSettings(url, clientId, secret) {
 
 /* ------------------------------------------------------------------ web app */
 
+/** Clip cover for the slide deck: the browser cannot read TikTok/Meta/YouTube images directly (CORS), so the script
+ *  fetches it and returns it as base64. Only image CDNs of the connected platforms, at most 1.5 MB. */
+function thumbProxy_(u) {
+  u = String(u || '');
+  var host = (u.match(/^https:\/\/([^\/?#]+)/) || [])[1] || '';
+  if (!/(^|\.)(tiktokcdn(-[a-z]+)?\.com|ibyteimg\.com|fbcdn\.net|cdninstagram\.com|ytimg\.com|ggpht\.com)$/i.test(host)) return { ok: false, error: 'host not allowed' };
+  try {
+    var r = UrlFetchApp.fetch(u, { muteHttpExceptions: true, followRedirects: true });
+    if (r.getResponseCode() >= 400) return { ok: false, error: 'HTTP ' + r.getResponseCode() };
+    var b = r.getBlob(), type = b.getContentType() || '';
+    if (!/^image\//.test(type)) return { ok: false, error: 'not an image' };
+    var bytes = b.getBytes();
+    if (bytes.length > 1.5 * 1024 * 1024) return { ok: false, error: 'too large' };
+    return { ok: true, data: 'data:' + type + ';base64,' + Utilities.base64Encode(bytes) };
+  } catch (e) { return { ok: false, error: e.message }; }
+}
+
 function doGet(e) {
   var p = (e && e.parameter) || {};
   if (p.state && (p.code || p.error)) {
@@ -135,6 +152,7 @@ function doGet(e) {
     return ytHandleCallback_(p);
   }
   if (p.api === 'connect') return json_(ytStartConnect_(p.acc));
+  if (p.api === 'thumb') return json_(thumbProxy_(p.u));
   if (p.api === 'fbprobe') { try { return json_(fbProbe_(p.acc || 'fb-eloop', p.m)); } catch (e) { return json_({ ok: false, error: e.message }); } }
   var data;
   try { data = buildData_(); } catch (err) { data = { ok: false, error: String(err && err.message || err) }; }
