@@ -1495,7 +1495,6 @@ a.cal-row:hover .cal-rt { color: var(--rk); text-decoration: underline; }
 .hm-bubble { position: absolute; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: #fff; box-shadow: 0 8px 18px -8px rgba(0,0,0,.4); }
 .hm-bubble:empty { display: none; }
 .hm-bubble.b1 { top: -6px; right: 12%; } .hm-bubble.b2 { top: 38%; left: 2%; } .hm-bubble.b3 { bottom: -4px; right: 30%; } .hm-bubble.b4 { top: 30%; right: -4px; }
-#sec-goals { scroll-margin-top: 110px; }
 .hm-state:not([hidden]) { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; padding: 14px 18px; border-radius: 16px; font-size: var(--fs-ui); }
 .hm-state.err { background: #FEE2E2; color: #991B1B; } .hm-state.load { background: var(--hm-lav); color: #5B21B6; }
 .hm-head h2, .hm-panehead h2 { margin: 0; font-size: var(--fs-section); font-weight: 600; }
@@ -1602,6 +1601,75 @@ a.cal-row:hover .cal-rt { color: var(--rk); text-decoration: underline; }
   .hm-act time { grid-column: 2; }
 }
 
+/* ===== Settings › ตั้งเป้า OKR ===== */
+.gl-link { display: flex; align-items: center; gap: 14px; margin-top: 16px; color: inherit; text-decoration: none; transition: border-color .15s, box-shadow .15s; }
+.gl-link:hover { text-decoration: none; border-color: var(--hm-red, var(--accent)); box-shadow: 0 6px 18px rgba(225, 29, 72, .08); }
+.gl-link-ic { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; flex: 0 0 auto; color: var(--hm-red, var(--accent)); background: var(--omnix-danger-bg); }
+.gl-link-ic svg { width: 22px; height: 22px; }
+.gl-link > span:nth-child(2) { display: grid; gap: 2px; flex: 1; }
+.gl-link b { font-size: var(--fs-card); font-weight: 600; }
+.gl-link small { font-size: var(--fs-secondary); color: var(--muted); }
+.gl-link-go { font-size: var(--fs-section); color: var(--muted); }
+.gl-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; }
+.gl-sum { display: flex; flex-wrap: wrap; gap: 12px; }
+.gl-stat { display: grid; gap: 2px; min-width: 132px; padding: 10px 16px; border-radius: 12px; background: var(--omnix-surface-2); }
+.gl-stat b { font-size: var(--fs-kpi-sm); font-weight: 700; line-height: var(--lh-kpi); font-variant-numeric: tabular-nums; }
+.gl-stat b small { font-size: var(--fs-ui); font-weight: 500; color: var(--muted); }
+.gl-stat span { font-size: var(--fs-caption); color: var(--muted); }
+.gl-stat.warn b { color: var(--warn); }
+.gl-filters { display: grid; gap: 10px; }
+.gl-fgroup { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.gl-fgroup .flabel { min-width: 72px; }
+.gl-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.gl-chips .blogo { width: 18px; height: 18px; border-radius: 5px; }
+.gl-msg:not(:empty) { margin-top: 12px; }
+.gl-msg .msg, .gl-msg .ox-alert { margin: 0; }
+.gl-plat { margin-top: 24px; }
+.gl-plat-h { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; font-size: var(--fs-section); font-weight: 600; }
+.gl-plat-h .pico svg, .gl-plat-h .pico img { width: 24px; height: 24px; }
+.gl-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.gl-card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; }
+.gl-card-h { display: flex; align-items: center; gap: 12px; padding-bottom: 12px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
+.gl-card-h .blogo { width: 36px; height: 36px; border-radius: 10px; }
+.gl-card-h > div { display: grid; flex: 1; min-width: 0; }
+.gl-card-h b { font-size: var(--fs-card); font-weight: 600; line-height: var(--lh-heading); }
+.gl-card-h small { font-size: var(--fs-caption); color: var(--muted); }
+.gl-count { font-size: var(--fs-caption); font-weight: 600; padding: 4px 10px; border-radius: 999px; color: var(--warn); background: var(--warn-soft); white-space: nowrap; }
+.gl-count.ok { color: var(--good); background: var(--good-soft); }
+.gl-tbl { width: 100%; border-collapse: collapse; }
+.gl-tbl th { padding: 10px 8px 6px; text-align: right; color: var(--muted); white-space: nowrap; border: 0; background: none; }
+.gl-tbl th:first-child { text-align: left; padding-left: 0; }
+.gl-tbl td { padding: 6px 8px; border-top: 1px solid var(--line); border-bottom: 0; text-align: right; vertical-align: middle; }
+.gl-tbl tbody tr:first-child td { border-top: 0; }
+.gl-tbl td.gl-kr { text-align: left; padding-left: 0; font-size: var(--fs-ui); font-weight: 500; }
+.gl-tbl th:nth-child(2), .gl-tbl th:nth-child(3) { width: 132px; }
+.gl-tbl th:nth-child(4) { width: 96px; padding-right: 0; }
+.gl-tbl td:last-child { padding-right: 0; }
+.gl-mlbl { display: none; }
+.gl-in { width: 100%; height: 36px; padding: 0 10px; text-align: right; font-size: var(--fs-ui); font-variant-numeric: tabular-nums; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); }
+.gl-in:hover { border-color: var(--axis); }
+.gl-in:focus { outline: none; border-color: var(--hm-red, var(--accent)); box-shadow: 0 0 0 3px rgba(225, 29, 72, .14); }
+.gl-in::placeholder { color: var(--muted); opacity: .8; }
+.gl-diff { display: inline-block; font-size: var(--fs-th); font-weight: 600; font-variant-numeric: tabular-nums; padding: 2px 8px; border-radius: 999px; color: var(--muted); background: var(--omnix-surface-2); }
+.gl-diff.up { color: var(--good); background: var(--good-soft); }
+.gl-diff.down { color: var(--crit); background: var(--crit-soft); }
+.gl-diff.none { background: none; }
+@media (max-width: 1100px) { .gl-grid { grid-template-columns: minmax(0, 1fr); } }
+/* phone: each Key Result becomes a small block — name on top, the two numbers and the change below */
+@media (max-width: 560px) {
+  .gl-card { padding: 14px 16px; }
+  .gl-tbl thead { display: none; }
+  .gl-tbl, .gl-tbl tbody { display: block; }
+  .gl-tbl tr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 84px; gap: 6px 10px; padding: 12px 0; border-top: 1px solid var(--line); }
+  .gl-tbl tbody tr:first-child { border-top: 0; }
+  .gl-tbl td, .gl-tbl td:last-child, .gl-tbl td.gl-kr { display: block; padding: 0; border: 0; text-align: left; }
+  .gl-tbl td.gl-kr { grid-column: 1 / -1; }
+  .gl-tbl td:last-child { text-align: right; align-self: end; padding-bottom: 6px; }
+  .gl-mlbl { display: block; margin-bottom: 4px; font-size: var(--fs-caption); color: var(--muted); }
+  .gl-stat { min-width: 0; flex: 1 1 90px; }
+  .gl-fgroup { align-items: flex-start; flex-direction: column; gap: 6px; }
+}
+
 /* =====================================================================
    Typography — component layer (sizes come only from the tokens above)
    ===================================================================== */
@@ -1652,7 +1720,6 @@ td, th { font-variant-numeric: tabular-nums; }
   <a class="ox-nav-item" href="#home" data-view="home" data-group="home" title="Overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span class="nav-lbl">Overview</span></a>
   <a class="ox-nav-item" href="#overview" data-view="overview" data-group="overview" title="Performance"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg><span class="nav-lbl">Performance</span></a>
   <a class="ox-nav-item" href="#cal" data-view="cal" data-group="cal" title="Content Calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M16 3v4M8 3v4M3 10h18"/></svg><span class="nav-lbl">Content Calendar</span></a>
-  <a class="ox-nav-item" href="#goals" data-view="goals" data-group="goals" title="OKR &amp; Goals"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg><span class="nav-lbl">OKR &amp; Goals</span></a>
   <a class="ox-nav-item" href="#account" data-view="account" data-group="account" title="Account Analytics"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M17 11h5M17 15h5M19 7h3"/></svg><span class="nav-lbl">Account Analytics</span></a>
   <a class="ox-nav-item" href="#content" data-view="content" data-group="content campaign" title="Content Ranking"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg><span class="nav-lbl">Content Ranking</span></a>
   <a class="ox-nav-item" href="#analysis" data-view="analysis" data-group="analysis" title="Content Analysis"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/><path d="M8 13v-2M11 13V8M14 13v-3"/></svg><span class="nav-lbl">Content Analysis</span></a>
@@ -1660,7 +1727,8 @@ td, th { font-variant-numeric: tabular-nums; }
   <button class="ox-nav-item nav-btn" type="button" data-open-slides title="Slide Generator"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4M8 20h8"/></svg><span class="nav-lbl">Slide Generator</span></button>
   <a class="ox-nav-item" href="#export" data-view="export" data-group="export" title="Data Export"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span class="nav-lbl">Data Export</span></a>
   <div class="nav-sec">ระบบ</div>
-  <a class="ox-nav-item" href="#setup" data-view="setup" data-group="setup connect upload" title="ตั้งค่า"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="nav-lbl">ตั้งค่า</span></a>
+  <a class="ox-nav-item" href="#setup" data-view="setup" data-group="setup goals connect upload" title="ตั้งค่า"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="nav-lbl">ตั้งค่า</span></a>
+  <a class="ox-nav-sub" href="#goals" data-view="goals">ตั้งเป้า OKR</a>
   <a class="ox-nav-sub" href="#connect" data-view="connect">การเชื่อมโยงบัญชี</a>
   <a class="ox-nav-sub" href="#upload" data-view="upload">อัปโหลด TikTok</a>
   <div class="side-cta">
@@ -1991,16 +2059,25 @@ td, th { font-variant-numeric: tabular-nums; }
       </div>
   </section>
 
+  <section id="v-goals" data-v="goals" hidden>
+    <div class="view-head"><div class="rk-hero"><span class="rk-hero-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg></span><div><h1>ตั้งเป้า OKR · ปี 2026</h1><p>ตั้งครั้งเดียวต้นปี แก้ตัวเลขแล้วภาพรวม หน้าบัญชี และหน้าสรุปรายเดือนเปลี่ยนตามทันที ค่าปีก่อนใช้แสดงคำว่า "เดิม" ในสไลด์</p></div></div></div>
+    <div class="panel gl-bar">
+      <div class="gl-sum" id="gl-sum"></div>
+      <div class="gl-filters">
+        <div class="gl-fgroup" role="group" aria-label="แพลตฟอร์ม"><span class="flabel">แพลตฟอร์ม</span><div id="gl-plats" class="gl-chips"></div></div>
+        <div class="gl-fgroup" role="group" aria-label="แบรนด์"><span class="flabel">แบรนด์</span><div id="gl-brands" class="gl-chips"></div></div>
+      </div>
+    </div>
+    <div id="tgt-msg" class="gl-msg" aria-live="polite"></div>
+    <div id="gl-body"></div>
+  </section>
+
   <section id="v-setup" data-v="setup" hidden>
     <div class="view-head"><div class="rk-hero"><span class="rk-hero-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></span><div><h1>ตั้งค่า</h1><p>เชื่อมต่อทุกบัญชีและตั้งค่าระบบได้จากหน้านี้ ไม่ต้องเปิดชีตหรือ Apps Script</p></div></div></div>
       <div class="panel"><h2>ตั้งค่าระบบ</h2><p class="desc">ปุ่มเชื่อมและยกเลิกการเชื่อมแต่ละบัญชีอยู่ที่หน้า <a href="#connect">การเชื่อมโยงบัญชี</a></p><p class="desc">ทำครั้งเดียว ใช้รหัสทีมป้องกันไม่ให้คนนอกแก้ข้อมูล</p>
         <div id="sys-setup"><p class="desc">กำลังโหลดสถานะจากระบบ…</p></div>
       </div>
-    <div class="panel" style="margin-top:16px"><h2 id="sec-goals">เป้าหมายและค่าปีก่อน · ปี 2026</h2>
-      <p class="desc">ตั้งครั้งเดียวต้นปี แก้ตัวเลขแล้วภาพรวม หน้าบัญชี และหน้าสรุปรายเดือนเปลี่ยนตามทันที ค่าปีก่อนใช้แสดงคำว่า "เดิม" ในสไลด์</p>
-      <div class="tbl"><table class="tgt"><thead><tr><th style="text-align:left">บัญชี</th><th style="text-align:left">Key Result</th><th>เป้าทั้งปี</th><th>ค่าปีก่อน</th></tr></thead><tbody id="tgt-body"></tbody></table></div>
-      <div id="tgt-msg"></div>
-    </div>
+    <a class="panel gl-link" href="#goals"><span class="gl-link-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg></span><span><b>ตั้งเป้า OKR · ปี 2026</b><small>เป้าทั้งปีและค่าปีก่อนของทุกบัญชี แยกตามแพลตฟอร์มและแบรนด์</small></span><span class="gl-link-go" aria-hidden="true">›</span></a>
   </section>
 </div></main>
 </div>
@@ -3202,26 +3279,71 @@ td, th { font-variant-numeric: tabular-nums; }
   }
   $('#up-month').addEventListener('change', renderCoverage);
 
-  /* ---------- targets (setup) ---------- */
-  function renderTargets() {
-    $('#tgt-body').innerHTML = ACCOUNTS.flatMap(a => a.metrics.filter(m => m.target != null || m.base != null || m.pending).map(m => `<tr>
-      <td style="text-align:left">${a.name}</td><td style="text-align:left">${m.label}${m.unit ? ` (${m.unit})` : ''}</td>
-      <td><input type="number" step="any" min="0" data-tgt="${a.id}|${m.key}|target" value="${m.target ?? ''}" aria-label="เป้า ${a.name} ${m.label}" placeholder="${m.pending ? 'รอยืนยัน' : '–'}"></td>
-      <td><input type="number" step="any" min="0" data-tgt="${a.id}|${m.key}|base" value="${m.base ?? ''}" aria-label="ค่าปีก่อน ${a.name} ${m.label}" placeholder="–"></td></tr>`)).join('');
+  /* ---------- OKR targets (Settings › ตั้งเป้า OKR) ---------- */
+  let glPlat = 'all', glBrand = 'all';
+  const tgtRows = a => a.metrics.filter(m => m.target != null || m.base != null || m.pending);
+  const tgtNum = v => v == null || v === '' ? '' : (+v).toLocaleString('en-US', { maximumFractionDigits: 4 });
+  // the year's target against last year: % for counts, percentage points for rates
+  function tgtDiff(m) {
+    if (m.target == null || m.base == null || (m.kind !== 'rate' && !m.base)) return '<span class="gl-diff none">–</span>';
+    const rate = m.kind === 'rate', d = rate ? m.target - m.base : (m.target / m.base - 1) * 100;
+    const txt = (d > 0 ? '+' : d < 0 ? '−' : '±') + Math.abs(d).toLocaleString('en-US', { maximumFractionDigits: rate ? 2 : 1 }) + (rate ? ' pt' : '%');
+    return `<span class="gl-diff ${d > 0 ? 'up' : d < 0 ? 'down' : ''}">${txt}</span>`;
   }
+  const glAccs = () => ACCOUNTS.filter(a => tgtRows(a).length);
+  function glMeta() {
+    const rows = glAccs().flatMap(tgtRows), set = rows.filter(m => m.target != null).length;
+    $('#gl-sum').innerHTML = `<div class="gl-stat"><b>${set}<small> / ${rows.length}</small></b><span>Key Result ที่ตั้งเป้าแล้ว</span></div>
+      <div class="gl-stat${rows.length - set ? ' warn' : ''}"><b>${rows.length - set}</b><span>รอยืนยันเป้า</span></div>
+      <div class="gl-stat"><b>${glAccs().length}</b><span>บัญชี</span></div>`;
+    document.querySelectorAll('[data-glcount]').forEach(el => {
+      const ms = tgtRows(accById(el.dataset.glcount)), done = ms.filter(m => m.target != null).length;
+      el.textContent = `ตั้งแล้ว ${done}/${ms.length}`; el.classList.toggle('ok', done === ms.length);
+    });
+  }
+  function renderTargets() {
+    const plats = ['TikTok', 'Facebook', 'YouTube', 'Instagram'].filter(p => glAccs().some(a => a.platform === p));
+    if (glPlat !== 'all' && !plats.includes(glPlat)) glPlat = 'all';
+    const chip = (attr, val, cur, label) => `<button class="rk-chip" type="button" data-${attr}="${val}" aria-pressed="${cur === val}">${label}</button>`;
+    $('#gl-plats').innerHTML = chip('glplat', 'all', glPlat, '<span>ทั้งหมด</span>') + plats.map(p => chip('glplat', p, glPlat, `${pIco(p)}<span>${p}</span>`)).join('');
+    $('#gl-brands').innerHTML = ['all', 'Eloop', 'Moov'].map(b => chip('glbrand', b, glBrand, b === 'all' ? '<span>ทั้งหมด</span>' : `${bLogo(b)}<span>${b}</span>`)).join('');
+    const inp = (a, m, field) => `<input class="gl-in" type="text" inputmode="decimal" autocomplete="off" data-tgt="${a.id}|${m.key}|${field}" value="${tgtNum(m[field])}" aria-label="${field === 'target' ? 'เป้า' : 'ค่าปีก่อน'} ${a.name} ${m.label}" placeholder="${field === 'target' && m.pending ? 'รอยืนยัน' : '–'}">`;
+    const card = a => `<article class="gl-card">
+      <header class="gl-card-h">${bLogo(a.brand)}<div><b>${a.brand}</b><small>${a.name}</small></div><span class="gl-count" data-glcount="${a.id}"></span></header>
+      <table class="gl-tbl"><thead><tr><th>Key Result</th><th>เป้าทั้งปี</th><th>ค่าปีก่อน</th><th>เทียบปีก่อน</th></tr></thead><tbody>
+      ${tgtRows(a).map(m => `<tr><td class="gl-kr">${m.label}${m.unit ? ` (${m.unit})` : ''}</td><td><span class="gl-mlbl">เป้าทั้งปี</span>${inp(a, m, 'target')}</td><td><span class="gl-mlbl">ค่าปีก่อน</span>${inp(a, m, 'base')}</td><td><span class="gl-mlbl">เทียบปีก่อน</span><span class="gl-dcell" data-gldiff="${a.id}|${m.key}">${tgtDiff(m)}</span></td></tr>`).join('')}
+      </tbody></table></article>`;
+    $('#gl-body').innerHTML = plats.filter(p => glPlat === 'all' || glPlat === p).map(p => {
+      const accs = glAccs().filter(a => a.platform === p && (glBrand === 'all' || a.brand === glBrand)).sort((x, y) => (x.brand === 'Eloop' ? 0 : 1) - (y.brand === 'Eloop' ? 0 : 1));
+      return accs.length ? `<section class="gl-plat"><h2 class="gl-plat-h">${pIco(p)}<span>${p}</span></h2><div class="gl-grid">${accs.map(card).join('')}</div></section>` : '';
+    }).join('') || '<p class="empty-note">ไม่มี Key Result ในตัวกรองนี้</p>';
+    glMeta();
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-glplat], [data-glbrand]');
+    if (!b) return;
+    if (b.dataset.glplat) glPlat = b.dataset.glplat; else glBrand = b.dataset.glbrand;
+    renderTargets();
+  });
   document.addEventListener('change', e => {
     const t = e.target.closest('[data-tgt]');
     if (!t) return;
     const [id, key, field] = t.dataset.tgt.split('|');
     const m = accById(id).metrics.find(x => x.key === key);
     const prev = m[field];
-    m[field] = t.value === '' ? N : +t.value;
     const what = `${field === 'target' ? 'เป้า' : 'ค่าปีก่อน'} ${accById(id).name} ${m.label}`;
+    // numbers show with commas; the system stores the plain number
+    const raw = t.value.replace(/[,\s]/g, '');
+    if (raw !== '' && !(isFinite(+raw) && +raw >= 0)) { t.value = tgtNum(prev); $('#tgt-msg').innerHTML = `<div class="ox-alert ox-alert--danger">${what}: ใส่ได้เฉพาะตัวเลข 0 ขึ้นไป</div>`; return; }
+    m[field] = raw === '' ? N : +raw;
+    t.value = tgtNum(m[field]);
+    const show = () => { const d = document.querySelector(`[data-gldiff="${id}|${key}"]`); if (d) d.innerHTML = tgtDiff(m); glMeta(); };
+    show();
     if (!LIVE.on) { $('#tgt-msg').innerHTML = `<div class="msg">บันทึก${what} แล้ว ทุกหน้าใช้ค่าใหม่ทันที (หน้าตัวอย่าง รีเฟรชแล้วกลับค่าเดิม)</div>`; return; }
     $('#tgt-msg').innerHTML = `<div class="msg">กำลังบันทึก${what}…</div>`;
-    admin({ api: 'target', account: id, key, field, value: t.value, label: m.label })
+    admin({ api: 'target', account: id, key, field, value: raw, label: m.label })
       .then(() => { $('#tgt-msg').innerHTML = `<div class="msg">บันทึก${what} เข้าระบบแล้ว ทุกหน้าใช้ค่าใหม่</div>`; })
-      .catch(err => { m[field] = prev; t.value = prev ?? ''; $('#tgt-msg').innerHTML = err.cancel ? '' : `<div class="ox-alert ox-alert--danger" style="margin-top:12px">บันทึกไม่สำเร็จ: ${esc(err.message)}</div>`; });
+      .catch(err => { m[field] = prev; t.value = tgtNum(prev); show(); $('#tgt-msg').innerHTML = err.cancel ? '' : `<div class="ox-alert ox-alert--danger">บันทึกไม่สำเร็จ: ${esc(err.message)}</div>`; });
   });
 
   /* ---------- slides drawer ---------- */
@@ -4016,8 +4138,8 @@ td, th { font-variant-numeric: tabular-nums; }
   }
 
   /* ---------- routing & events ---------- */
-  const VIEWS = ['start', 'home', 'overview', 'report', 'account', 'content', 'cal', 'upload', 'setup', 'connect'];
-  const TOP_OF = { home: 'home', content: 'content', cal: 'content', campaign: 'content', report: 'report', setup: 'setup', connect: 'setup', upload: 'setup' };
+  const VIEWS = ['start', 'home', 'overview', 'report', 'account', 'content', 'cal', 'upload', 'setup', 'goals', 'connect'];
+  const TOP_OF = { home: 'home', content: 'content', cal: 'content', campaign: 'content', report: 'report', setup: 'setup', goals: 'setup', connect: 'setup', upload: 'setup' };
   let lastNav = null;
   function route() {
     const key = location.hash.slice(1);
@@ -4025,7 +4147,7 @@ td, th { font-variant-numeric: tabular-nums; }
     if (key === 'campaign') { cTypes.clear(); cTypes.add('แคมเปญ'); }
     else if (lastNav === 'campaign' && key === 'content') cTypes.clear();
     // menu names that open a part of an existing page
-    const ALIAS = { goals: ['setup', 'sec-goals'], analysis: ['report', 'sec-va'], export: ['report', 'rep-print'] };
+    const ALIAS = { analysis: ['report', 'sec-va'], export: ['report', 'rep-print'] };
     const nav = key === 'campaign' || ALIAS[key] ? key : VIEWS.includes(key) ? key : key ? 'home' : 'start';
     const v = nav === 'campaign' ? 'content' : ALIAS[nav] ? ALIAS[nav][0] : nav;
     lastNav = nav;
@@ -4046,7 +4168,7 @@ td, th { font-variant-numeric: tabular-nums; }
     if (v === 'cal') renderCal();
     if (v === 'report') renderReport();
     if (v === 'upload') renderCoverage();
-    if (v === 'setup') renderTargets();
+    if (v === 'goals') renderTargets();
     // the report draws in steps, so place the part again once it has settled
     if (ALIAS[nav]) [0, 400, 1200].forEach(ms => setTimeout(() => {
       const el = document.getElementById(ALIAS[nav][1]);
