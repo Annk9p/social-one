@@ -36,6 +36,19 @@ var TARGETS_2026 = [
 var PROPS = PropertiesService.getScriptProperties();
 var SITE_URL = 'https://annk9p.github.io/social-one/#connect'; // where the "connected" page links back to
 var TZ = 'Asia/Bangkok';
+// Google stops a script run after 6 minutes without any error: long Facebook steps check the time left and stop early instead
+var RUN_T0 = Date.now();
+function timeLeft_() { return 330000 - (Date.now() - RUN_T0); }
+/** Meta's "temporarily rate limited" / "too many calls" family. */
+function fbRateLimited_(e) {
+  return !!e && ([4, 17, 32, 613, 80001].indexOf(e.fbCode) >= 0 || /rate limit|too many calls|request limit|limit reached/i.test(String(e.message || e)));
+}
+/** After Meta rate-limits a Page, leave it alone for a while: every extra call keeps the limit on. */
+function fbCoolDown_(acc, mins) {
+  var until = new Date(Date.now() + mins * 60000);
+  PROPS.setProperty('FB_COOLDOWN_' + acc, String(until.getTime()));
+  return Utilities.formatDate(until, TZ, 'HH:mm');
+}
 
 /* ------------------------------------------------------------------ menu */
 
@@ -414,8 +427,10 @@ function dailySync() {
     if (!PROPS.getProperty('YT_RT_' + id)) return;
     try { syncYouTube_(id, false); } catch (e) { errors.push(YT_NAMES[id] + ': ' + e.message); }
   });
+  var fbUpgrade = [];
+  try { fbUpgrade = fbQueueUpgrade_(); } catch (e) { /* queue later */ }
   ['fb-eloop', 'fb-moov'].forEach(function (id) {
-    if (!PROPS.getProperty('FB_PT_' + id)) return;
+    if (!PROPS.getProperty('FB_PT_' + id) || fbUpgrade.indexOf(id) >= 0) return; // whole-year re-pull runs in the background
     try { syncFacebook_(id, false); } catch (e) { errors.push(FB_NAMES[id] + ': ' + e.message); }
   });
   ['ig-eloop', 'ig-moov'].forEach(function (id) {
@@ -865,12 +880,15 @@ function fbDisconnect_(acc) {
 function fbBackfillPending() {
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'fbBackfillPending') ScriptApp.deleteTrigger(t); });
   var pending = JSON.parse(PROPS.getProperty('FB_BACKFILL') || '[]');
-  PROPS.deleteProperty('FB_BACKFILL');
-  pending.forEach(function (acc) {
+  // one Page per run: a whole year of one Page already takes most of the 6 minutes Google allows
+  var rest = pending.slice(1);
+  if (rest.length) { PROPS.setProperty('FB_BACKFILL', JSON.stringify(rest)); ScriptApp.newTrigger('fbBackfillPending').timeBased().after(10 * 60 * 1000).create(); }
+  else PROPS.deleteProperty('FB_BACKFILL');
+  pending.slice(0, 1).forEach(function (acc) {
     try { syncFacebook_(acc, true); } catch (e) {
       PROPS.setProperty('LAST_ERR_' + acc, 'ดึงข้อมูลทั้งปีไม่สำเร็จ: ' + e.message);
       log_('facebook', acc, 'error', 'ดึงข้อมูลทั้งปีไม่สำเร็จ: ' + e.message);
-      notify_('SOCIAL ONE: ดึงข้อมูลย้อนหลัง ' + FB_NAMES[acc] + ' ไม่สำเร็จ', e.message);
+      if (!/จำกัดการดึง/.test(e.message)) notify_('SOCIAL ONE: ดึงข้อมูลย้อนหลัง ' + FB_NAMES[acc] + ' ไม่สำเร็จ', e.message); // a rate-limit pause retries on its own
     }
   });
 }
@@ -1001,13 +1019,16 @@ function fbPostInter_(pid, pt, start, end, acc) {
   var out = {}, seen = {}, stat = { posts: 0, postInter: 0, reels: 0, reelInter: 0, reelsAlsoPosts: 0, adPosts: 0, adInter: 0 };
   var since = Math.floor(start.getTime() / 1000), until = Math.floor(end.getTime() / 1000) + 86400;
   var sumOf = function (x) { return (x && x.summary && x.summary.total_count) || 0; };
-  var pages = function (path, fields, each, extra) {
+  var pages = function (path, fields, each, extra, untilOld) {
     var q = { fields: fields, since: since, until: until, limit: 100 };
     Object.keys(extra || {}).forEach(function (k) { q[k] = extra[k]; });
     var r = fbGraph_(path, q, pt);
     for (var guard = 0; guard < 60; guard++) {
       (r.data || []).forEach(each);
       if (!(r.paging && r.paging.next)) break;
+      // newest first: once a page reaches posts older than the window, the rest are older too
+      if (untilOld && r.data && r.data.length && new Date(r.data[r.data.length - 1].created_time) < start) break;
+      if (timeLeft_() < 60000) { stat.cut = path.split('/').pop(); break; }
       r = JSON.parse(UrlFetchApp.fetch(r.paging.next, { muteHttpExceptions: true }).getContentText() || '{}');
       if (r.error) throw new Error('Facebook: ' + r.error.message);
     }
@@ -1028,7 +1049,7 @@ function fbPostInter_(pid, pt, start, end, acc) {
       var ym = Utilities.formatDate(c, TZ, 'yyyy-MM'), n = sumOf(p.reactions) + sumOf(p.comments) + ((p.shares && p.shares.count) || 0);
       seen[p.id] = true;
       out[ym] = (out[ym] || 0) + n; stat.adPosts++; stat.adInter += n;
-    }, { include_inline_create: true });
+    }, { include_inline_create: true }, true);
   } catch (e) { if (e.fbCode === 190) throw e; log_('facebook', acc, 'warn', 'นับ interactions ของโพสต์โฆษณาไม่ได้: ' + e.message); }
   try {
     pages(pid + '/video_reels', 'id,post_id,description,created_time,likes.summary(total_count).limit(0),comments.summary(total_count).limit(0)', function (v) {
@@ -1093,7 +1114,9 @@ function fbFeedPosts_(acc, pid, pt, start, end) {
  *  Sets p.organic (null when Meta gives no split) and p.paid. */
 function fbPostOrganic_(acc, posts, pt) {
   var sample = null, ok = 0, failed = 0;
+  var stopped = '';
   for (var i = 0; i < posts.length; i += 5) {
+    if (timeLeft_() < 120000) { stopped = 'time'; break; } // newest posts first; older ones keep the organic numbers stored earlier
     if (i) Utilities.sleep(700);
     var batch = posts.slice(i, i + 5);
     var reqs = batch.map(function (p) {
@@ -1109,6 +1132,7 @@ function fbPostOrganic_(acc, posts, pt) {
       p.organic = null; p.paid = null;
       var body = {};
       try { body = JSON.parse(res[j].getContentText() || '{}'); } catch (e) { /* not JSON */ }
+      if (body.error && fbRateLimited_({ fbCode: body.error.code, message: body.error.message })) stopped = 'rate';
       if (body.error) { failed++; if (!sample) sample = { error: String(body.error.message).slice(0, 200) }; if (body.error.code === 190) throw Object.assign(new Error('Facebook: ' + body.error.message), { fbCode: 190 }); return; }
       var org = 0, paid = 0, split = false;
       (body.data || []).forEach(function (d) {
@@ -1126,8 +1150,10 @@ function fbPostOrganic_(acc, posts, pt) {
       if (!sample || sample.error) sample = { id: p.id, data: (body.data || []).slice(0, 1).map(function (d) { return { name: d.name, values: (d.values || []).slice(0, 3) }; }) };
       if (split) { p.organic = org; p.paid = paid; ok++; }
     });
+    if (stopped === 'rate') { fbCoolDown_(acc, 90); break; }
   }
-  fbPostDebug_(acc, { posts: posts.length, split: ok, failed: failed, sample: sample });
+  if (stopped) log_('facebook', acc, 'warn', 'ยอดวิว organic รายโพสต์ได้ ' + ok + ' จาก ' + posts.length + ' โพสต์ (' + (stopped === 'rate' ? 'Facebook จำกัดการดึงชั่วคราว' : 'ใกล้หมดเวลา 6 นาที') + ') โพสต์ที่เหลือใช้ตัวเลขเดิม');
+  fbPostDebug_(acc, { posts: posts.length, split: ok, failed: failed, stopped: stopped, sample: sample });
 }
 
 function syncFacebook_(acc, full) { var a = arguments; return locked_(function () { return syncFacebookImpl_.apply(null, a); }, 240000); }
@@ -1135,6 +1161,23 @@ function syncFacebookImpl_(acc, full) {
   var pt = PROPS.getProperty('FB_PT_' + acc), pid = PROPS.getProperty('FB_PAGE_' + acc);
   if (!pt || !pid) throw new Error(FB_NAMES[acc] + ' ยังไม่ได้เชื่อม');
   if (PROPS.getProperty('FB_FMT_' + acc) !== FB_FMT) full = true;
+  var cool = +PROPS.getProperty('FB_COOLDOWN_' + acc) || 0;
+  if (cool > Date.now()) {
+    var cmsg = 'Facebook จำกัดการดึงสถิติของเพจนี้ชั่วคราว ระบบจะลองใหม่หลัง ' + Utilities.formatDate(new Date(cool), TZ, 'HH:mm') + ' น.';
+    PROPS.setProperty('LAST_ERR_' + acc, cmsg);
+    throw new Error(cmsg);
+  }
+  // a run that Google stopped at 6 minutes leaves its marker behind: say so instead of failing silently
+  var prevRun = PROPS.getProperty('FB_RUN_' + acc);
+  if (prevRun) {
+    try { prevRun = JSON.parse(prevRun); } catch (e) { prevRun = { stage: '?', at: '' }; }
+    log_('facebook', acc, 'error', 'รอบก่อน (' + prevRun.at + ') หยุดกลางคันที่ขั้น "' + prevRun.stage + '" เพราะเกินเวลา 6 นาทีของ Google');
+  }
+  var runLog = [], stage = function (name) {
+    runLog.push(name + '@' + Math.round((Date.now() - RUN_T0) / 1000) + 's');
+    PROPS.setProperty('FB_RUN_' + acc, JSON.stringify({ at: now_(), stage: name, full: !!full }));
+  };
+  stage('เริ่ม');
   // current page followers for the all-accounts list (a failure here never stops the sync)
   try {
     var pf = fbGraph_(pid, { fields: 'followers_count,fan_count' }, pt);
@@ -1149,6 +1192,7 @@ function syncFacebookImpl_(acc, full) {
     if (end < start) return;
 
     // 1) daily Page metrics
+    stage('สถิติรายวันของเพจ');
     var series = {}, used = [];
     FB_METRICS.forEach(function (m) {
       var lastErr = '';
@@ -1165,7 +1209,12 @@ function syncFacebookImpl_(acc, full) {
           } else series[m.key] = got;
           used.push(m.key + '=' + m.names[i] + (m.organic ? (got.organic ? ' (organic)' : ' (ไม่มี organic)') : ''));
         }
-        catch (e) { if (e.fbCode === 190) throw e; lastErr = e.message; }
+        catch (e) {
+          if (e.fbCode === 190) throw e;
+          // rate-limited: stop now (nothing written yet) and leave the Page alone for a while
+          if (fbRateLimited_(e)) { var at = fbCoolDown_(acc, 90); throw new Error('Facebook จำกัดการดึงสถิติของเพจนี้ชั่วคราว (' + e.message + ') ระบบจะลองใหม่หลัง ' + at + ' น.'); }
+          if (!lastErr) lastErr = m.names[i] + ': ' + e.message; // the first name's error is the real one; older names are only fallbacks
+        }
       }
       if (!series[m.key]) log_('facebook', acc, 'warn', 'ดึง ' + m.key + ' ไม่ได้: ' + lastErr);
     });
@@ -1176,16 +1225,22 @@ function syncFacebookImpl_(acc, full) {
       var key = d + '|' + acc, row = dIdx[key], v = function (k) { return series[k] && series[k][d] != null ? series[k][d] : ''; };
       if (!row) { row = { date: d, account: acc }; daily.push(row); dIdx[key] = row; }
       var mins = function (k) { return v(k) === '' ? '' : Math.round(v(k) / 60000 * 10) / 10; };
-      row.views = v('views'); row.views_total = v('views_total');
-      row.minutes_watched = mins('watch_ms'); row.minutes_total = mins('watch_ms_total');
-      row.subs_gained = v('follows'); row.subs_lost = v('unfollows');
-      row.net_followers = v('follows') === '' ? '' : v('follows') - (v('unfollows') || 0);
-      row.interactions = v('eng');
+      // only metrics that came back this run: a metric Meta refused today keeps the numbers stored earlier
+      // views without Meta's organic/ads split are not the team's number: keep what is stored (totals still update)
+      var some = function (k) { return series[k] && Object.keys(series[k]).length; };
+      if (some('views')) row.views = v('views');
+      if (some('views_total')) row.views_total = v('views_total');
+      if (some('watch_ms')) row.minutes_watched = mins('watch_ms');
+      if (some('watch_ms_total')) row.minutes_total = mins('watch_ms_total');
+      if (series.follows) { row.subs_gained = v('follows'); row.net_followers = v('follows') === '' ? '' : v('follows') - (v('unfollows') || 0); }
+      if (series.unfollows) row.subs_lost = v('unfollows');
+      if (series.eng) row.interactions = v('eng');
       row.source = 'facebook-api'; row.updated_at = ts;
     });
     writeTable_('daily', daily);
 
     // 2) Reels (count per month, Top 5, views of the month's Reels)
+    stage('Reels และโพสต์');
     var clips = readTable_('clips'), cIdx = index_(clips, ['account', 'id']), reelsOk = clips.some(function (c) { return c.account === acc; }), reelPosts = {}, reelTwins = {}, twinPosts = {};
     var fbSeen = {}, fbComplete = 0;
     try {
@@ -1234,6 +1289,7 @@ function syncFacebookImpl_(acc, full) {
         if (p.views !== '' && p.views != null) row.views_total = p.views;
         // the team counts organic views (Business Suite "Organic"); the total including ads stays in views_total
         if (p.organic != null) { row.views = p.organic; row.boosted = p.paid > 0; }
+        else if (row.views !== '' && row.views != null && row.views_total !== '' && row.views_total != null) { /* keep the organic number from an earlier run */ }
         else if (p.views !== '' && p.views != null) row.views = p.views; else if (row.views == null || row.views === '') row.views = 0;
         row.likes = p.reactions && p.reactions.summary ? p.reactions.summary.total_count : '';
         row.comments = p.comments && p.comments.summary ? p.comments.summary.total_count : '';
@@ -1254,6 +1310,7 @@ function syncFacebookImpl_(acc, full) {
     writeTable_('clips', clips);
 
     // 3) content interactions per month, from the posts published that month
+    stage('Content interactions');
     var inter = JSON.parse(PROPS.getProperty('FB_INTER_' + acc) || '{}');
     if (full) inter = {};
     try {
@@ -1286,12 +1343,18 @@ function syncFacebookImpl_(acc, full) {
       var np = clips.filter(function (c) { return c.account === acc && !c.removed && String(c.posted).slice(0, 7) === ym; }).length;
       if (np) monthly.push([ym, 'posts_all', np]);
     }
+    stage('สรุปรายเดือน');
     replaceMonthly_(acc, 'facebook-api', monthly);
     if (full) PROPS.setProperty('FB_FMT_' + acc, FB_FMT);
+    stage('เสร็จ');
+    PROPS.setProperty('FB_DEBUG_run_' + acc, JSON.stringify({ acc: acc, full: !!full, steps: runLog }));
+    PROPS.deleteProperty('FB_RUN_' + acc);
     PROPS.setProperty('LAST_OK_' + acc, now_());
     PROPS.deleteProperty('LAST_ERR_' + acc);
     log_('facebook', acc, 'ok', (full ? 'ดึงย้อนหลัง ' : 'ดึงข้อมูล ') + ymd_(start) + ' ถึง ' + ymd_(end) + ' · ' + used.join(', '));
   } catch (e) {
+    PROPS.deleteProperty('FB_RUN_' + acc);
+    try { PROPS.setProperty('FB_DEBUG_run_' + acc, JSON.stringify({ acc: acc, full: !!full, steps: runLog, error: String(e.message).slice(0, 200) })); } catch (e2) { /* debug only */ }
     var msg = e.fbCode === 190 ? 'สิทธิ์ Facebook หมดอายุหรือถูกยกเลิก (เช่น แอดมินเปลี่ยนรหัสผ่าน) กดเชื่อม Facebook ใหม่ที่หน้าตั้งค่า' : e.message;
     PROPS.setProperty('LAST_ERR_' + acc, String(msg).slice(0, 300));
     log_('facebook', acc, 'error', msg);
