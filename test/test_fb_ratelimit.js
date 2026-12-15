@@ -91,5 +91,24 @@ const bad = (m, code) => ({ getResponseCode: () => 400, getContentText: () => JS
   t('background run does one Page and schedules the next', done.join() === 'fb-eloop' && JSON.parse(props.FB_BACKFILL).join() === 'fb-moov'
     && ctx.ScriptApp.getProjectTriggers().some(x => x.getHandlerFunction() === 'fbBackfillPending'), [done, props.FB_BACKFILL]);
 }
+// 5) ad posts: Meta says "reduce the amount of data" at 100 per page; smaller pages still count them
+{
+  const { ctx, props } = makeEnv();
+  const asked = [];
+  ctx.UrlFetchApp.fetch = url => {
+    const u = new URL(url), p = Object.fromEntries(u.searchParams);
+    if (/\/ads_posts$/.test(u.pathname)) {
+      asked.push(+p.limit);
+      if (+p.limit > 25) return bad("Please reduce the amount of data you're asking for, then retry your request", 1);
+      return ok({ data: [{ id: '111_7', is_published: false, created_time: '2026-11-10T03:00:00+0000', reactions: { summary: { total_count: 9 } }, comments: { summary: { total_count: 1 } } }] });
+    }
+    if (/\/insights$/.test(u.pathname)) return ok({ data: [] });
+    return ok({ data: [] });
+  };
+  ctx.setup();
+  Object.assign(props, { 'FB_PT_fb-eloop': 'pt1', 'FB_PAGE_fb-eloop': '111', 'FB_FMT_fb-eloop': ctx.FB_FMT });
+  const m = ctx.fbPostInter_('111', 'pt1', new Date(2026, 9, 1), new Date(2026, 11, 15), 'fb-eloop');
+  t('ad posts counted with smaller pages', asked.join() === '100,25' && m['2026-11'] === 10, [asked, m]);
+}
 console.log(`${pass} passed, ${fail} failed`);
 process.exitCode = fail ? 1 : 0;

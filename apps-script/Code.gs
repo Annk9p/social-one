@@ -1022,14 +1022,25 @@ function fbPostInter_(pid, pt, start, end, acc) {
   var pages = function (path, fields, each, extra, untilOld) {
     var q = { fields: fields, since: since, until: until, limit: 100 };
     Object.keys(extra || {}).forEach(function (k) { q[k] = extra[k]; });
-    var r = fbGraph_(path, q, pt);
-    for (var guard = 0; guard < 60; guard++) {
+    // "Please reduce the amount of data you're asking for": ask for fewer posts per page and try again
+    var tooBig = function (m) { return /reduce the amount of data/i.test(String(m)); };
+    var r;
+    for (var lim = [100, 25, 5], li = 0; ; li++) {
+      q.limit = lim[li];
+      try { r = fbGraph_(path, q, pt); break; } catch (e) { if (!tooBig(e.message) || li === lim.length - 1) throw e; }
+    }
+    for (var guard = 0; guard < 120; guard++) {
       (r.data || []).forEach(each);
       if (!(r.paging && r.paging.next)) break;
       // newest first: once a page reaches posts older than the window, the rest are older too
       if (untilOld && r.data && r.data.length && new Date(r.data[r.data.length - 1].created_time) < start) break;
       if (timeLeft_() < 60000) { stat.cut = path.split('/').pop(); break; }
-      r = JSON.parse(UrlFetchApp.fetch(r.paging.next, { muteHttpExceptions: true }).getContentText() || '{}');
+      var next = r.paging.next;
+      r = JSON.parse(UrlFetchApp.fetch(next, { muteHttpExceptions: true }).getContentText() || '{}');
+      while (r.error && tooBig(r.error.message) && /[?&]limit=([0-9]+)/.test(next) && +RegExp.$1 > 5) {
+        next = next.replace(/([?&]limit=)[0-9]+/, '$1' + Math.max(5, Math.floor(+RegExp.$1 / 4)));
+        r = JSON.parse(UrlFetchApp.fetch(next, { muteHttpExceptions: true }).getContentText() || '{}');
+      }
       if (r.error) throw new Error('Facebook: ' + r.error.message);
     }
   };
