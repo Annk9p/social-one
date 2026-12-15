@@ -19,9 +19,13 @@ var TABS = {
   notes: ['month', 'key', 'text', 'updated_at'],
   files: ['file_id', 'name', 'account', 'kind', 'rows', 'file_updated', 'imported_at', 'status', 'message'],
   sync_log: ['time', 'job', 'account', 'status', 'message'],
+  // Social Intelligence (Intel.gs): kept apart from the clips data
+  social_comments: ['comment_id', 'platform', 'brand', 'account', 'clip_id', 'clip_title', 'comment_text', 'created_at', 'like_count', 'reply_count', 'sentiment', 'intent', 'topic', 'fetched_at', 'source_url'],
+  clip_snapshots: ['date', 'account', 'clip_id', 'views', 'likes', 'comments', 'shares', 'saves'],
+  saved_ideas: ['idea_id', 'saved_at', 'brand', 'platform', 'topic', 'hook', 'format', 'reason', 'sources', 'status'],
 };
 // Columns kept as plain text so Sheets does not turn them into dates or numbers
-var TEXT_COLS = ['date', 'month', 'posted', 'id', 'video_id', 'file_id', 'file_updated', 'imported_at', 'updated_at', 'time', 'as_of', 'label', 'channel_id'];
+var TEXT_COLS = ['date', 'month', 'posted', 'id', 'video_id', 'file_id', 'file_updated', 'imported_at', 'updated_at', 'time', 'as_of', 'label', 'channel_id', 'comment_id', 'clip_id', 'created_at', 'fetched_at', 'saved_at', 'idea_id'];
 
 // 2026 targets and last-year values (from the team's Content OKR deck). Edit them in the "targets" tab.
 var TARGETS_2026 = [
@@ -208,6 +212,10 @@ function webApi_(b) {
     case 'syncig': return syncIgWeb_(b.acc);
     case 'igdisconnect': return igDisconnect_(b.acc);
     case 'slides': return saveSlides_(b);
+    case 'ytkey': return saveYtKey_(b);
+    case 'ytkeyclear': return clearYtKey_();
+    case 'synccomments': return { ok: true, report: syncComments_() };
+    case 'idea': return saveIdea_(b);
     default: throw new Error('ไม่รู้จักคำสั่ง ' + b.api);
   }
 }
@@ -416,7 +424,9 @@ function buildData_() {
   status.files = readTable_('files').sort(function (a, b) { return a.imported_at < b.imported_at ? 1 : -1; }).slice(0, 12).map(function (r) {
     return { name: r.name, account: r.account, kind: r.kind, rows: +r.rows || 0, at: r.imported_at, status: r.status, message: r.message };
   });
-  return { ok: true, year: +year, generatedAt: now_(), accounts: accounts, clips: clips, ytTop: ytTop, ytChannel: ytChannel, audience: audience, targets: targets, notes: notes, status: status };
+  var intel;
+  try { intel = intelData_(); } catch (e) { intel = { ok: false, error: String(e && e.message || e) }; } // never blocks the rest of the data
+  return { ok: true, year: +year, generatedAt: now_(), accounts: accounts, clips: clips, ytTop: ytTop, ytChannel: ytChannel, audience: audience, targets: targets, notes: notes, status: status, intel: intel };
 }
 
 /* ------------------------------------------------------------------ jobs */
@@ -438,6 +448,7 @@ function dailySync() {
     try { syncInstagram_(id, false); } catch (e) { errors.push(IG_NAMES[id] + ': ' + e.message); }
   });
   try { importTikTok(); } catch (e) { errors.push('TikTok: ' + e.message); }
+  try { intelDaily_(); } catch (e) { log_('intel', '', 'error', e.message); } // clip snapshots + comments
   if (errors.length) notify_('SOCIAL ONE: ดึงข้อมูลไม่สำเร็จ', errors.join('\n'));
 }
 
@@ -464,7 +475,10 @@ function ttFolder_(acc) {
 function importTikTok(only) {
   var a = arguments;
   if (!Array.isArray(only)) try { fbQueueUpgrade_(); } catch (e) { log_('facebook', '', 'warn', 'ตั้งคิวดึงข้อมูลทั้งปีไม่ได้: ' + e.message); }
-  return locked_(function () { return importTikTokImpl_.apply(null, a); }, 240000);
+  var out = locked_(function () { return importTikTokImpl_.apply(null, a); }, 240000);
+  // hourly trigger: catch up on today's clip snapshots and comments if the morning sync ran out of time
+  if (only && only.triggerUid) try { intelDaily_(); } catch (e) { log_('intel', '', 'error', e.message); }
+  return out;
 }
 function importTikTokImpl_(only) {
   var known = {};
@@ -1848,3 +1862,4 @@ function syncTikTokApiImpl_(acc) {
     throw new Error(msg);
   }
 }
+

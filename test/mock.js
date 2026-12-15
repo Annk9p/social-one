@@ -44,7 +44,7 @@ function makeEnv() {
   };
   vm.createContext(ctx);
   const dir = path.join(__dirname, '..', 'apps-script');
-  for (const f of ['TikTok.gs', 'YouTube.gs', 'Code.gs']) vm.runInContext(fs.readFileSync(path.join(dir, f), 'utf8').replace(/if \(typeof module[^\n]*\n?/, ''), ctx, { filename: f });
+  for (const f of ['TikTok.gs', 'YouTube.gs', 'Code.gs', 'Intel.gs']) vm.runInContext(fs.readFileSync(path.join(dir, f), 'utf8').replace(/if \(typeof module[^\n]*\n?/, ''), ctx, { filename: f });
   return { ctx, props, cache, sheets, folders, mails };
 }
 module.exports = { makeEnv };
