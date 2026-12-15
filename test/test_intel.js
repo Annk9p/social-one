@@ -153,6 +153,16 @@ const thread = (id, text, mins, author) => ({ id, snippet: { totalReplyCount: 1,
   ctx.intelDaily_();
   t('once a day', d1 === day(0) && n === 0, [d1, n]);
 }
+// 7b) the hourly TikTok API sync also takes today's snapshot when nothing else has
+{
+  const { ctx, props } = makeEnv();
+  ctx.setup();
+  delete props.INTEL_DAY;
+  let n = 0; const f = ctx.snapshotClips_; ctx.snapshotClips_ = () => { n++; return f(); };
+  ctx.syncTikTokApiAll();
+  ctx.syncTikTokApiAll();
+  t('hourly API sync takes the daily snapshot once', n === 1 && props.INTEL_DAY === day(0), [n, props.INTEL_DAY]);
+}
 
 // 8) saved ideas: save, duplicate refused, delete; web API needs the passcode
 {

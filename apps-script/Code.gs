@@ -1778,6 +1778,8 @@ function syncTikTokApiAll() {
     PROPS.setProperty('TTAPI_NOTIFIED', today);
     notify_('SOCIAL ONE: ดึงข้อมูล TikTok API ไม่สำเร็จ', errors.join('\n'));
   }
+  // second hourly path for today's clip snapshots (once a day; the file import can be blocked by the lock)
+  try { intelDaily_(); } catch (e) { log_('intel', '', 'error', e.message); }
 }
 
 function syncTtWeb_(acc) {
