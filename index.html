@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="th">
+<html lang="th" data-cmt="off">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -1700,6 +1700,13 @@ a.cal-row:hover .cal-rt { color: var(--rk); text-decoration: underline; }
 .ca-types > div { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
 .ca-cols { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 .ca-side { display: grid; gap: 16px; min-width: 0; }
+/* Comments off (html[data-cmt="off"]): hide everything that needs comment text, keep trending content and ideas */
+.cmt-off-only { display: none; }
+html[data-cmt="off"] .cmt-only { display: none !important; }
+html[data-cmt="off"] .cmt-off-only { display: revert; }
+html[data-cmt="off"] .si-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+html[data-cmt="off"] .ca-cols { grid-template-columns: 1fr; }
+html[data-cmt="off"] .ca-side { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: start; }
 .ca-search input { height: 36px; width: 220px; max-width: 100%; padding: 0 12px; border-radius: 10px; border: 1px solid var(--omnix-border); background: var(--omnix-surface); color: var(--omnix-fg); font: inherit; font-size: var(--fs-ui); }
 .ca-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
 .ca-chips button { height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--omnix-border); background: var(--omnix-surface); color: var(--omnix-fg); font: inherit; font-size: var(--fs-caption); font-weight: 500; cursor: pointer; }
@@ -1726,7 +1733,7 @@ a.cal-row:hover .cal-rt { color: var(--rk); text-decoration: underline; }
 /* responsive */
 @media (max-width: 1280px) { .hm-three { grid-template-columns: repeat(2, minmax(0, 1fr)); } .hm-three > :last-child { grid-column: 1 / -1; } }
 @media (max-width: 1180px) { .hm-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .ca-cols { grid-template-columns: 1fr; } .ca-sum { grid-template-columns: 1fr 1fr; } .ca-types { grid-column: 1 / -1; } }
-@media (max-width: 900px) { .hm-three, .hm-two, .si-grid { grid-template-columns: 1fr; } .hm-three > :last-child { grid-column: auto; } }
+@media (max-width: 900px) { .hm-three, .hm-two, .si-grid, html[data-cmt="off"] .si-grid, html[data-cmt="off"] .ca-side { grid-template-columns: 1fr; } .hm-three > :last-child { grid-column: auto; } }
 @media (max-width: 560px) {
   .hm-welcome { align-items: stretch; }
   .hm-pick { width: 100%; } .hm-sel { flex: 1; } .hm-sel select { width: 100%; }
@@ -1867,7 +1874,7 @@ td, th { font-variant-numeric: tabular-nums; }
   <a class="ox-nav-item" href="#account" data-view="account" data-group="account" title="Account Analytics"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M17 11h5M17 15h5M19 7h3"/></svg><span class="nav-lbl">Account Analytics</span></a>
   <a class="ox-nav-item" href="#content" data-view="content" data-group="content campaign" title="Content Ranking"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg><span class="nav-lbl">Content Ranking</span></a>
   <a class="ox-nav-item" href="#analysis" data-view="analysis" data-group="analysis" title="Content Analysis"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/><path d="M8 13v-2M11 13V8M14 13v-3"/></svg><span class="nav-lbl">Content Analysis</span></a>
-  <a class="ox-nav-item" href="#comments" data-view="comments" title="Comment Analysis"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/></svg><span class="nav-lbl">Comment Analysis</span></a>
+  <a class="ox-nav-item cmt-only" href="#comments" data-view="comments" title="Comment Analysis"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/></svg><span class="nav-lbl">Comment Analysis</span></a>
   <a class="ox-nav-item" href="#report" data-view="report" data-group="report" title="Reports"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg><span class="nav-lbl">Reports</span></a>
   <button class="ox-nav-item nav-btn" type="button" data-open-slides title="Slide Generator"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 16v4M8 20h8"/></svg><span class="nav-lbl">Slide Generator</span></button>
   <a class="ox-nav-item" href="#export" data-view="export" data-group="export" title="Data Export"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span class="nav-lbl">Data Export</span></a>
@@ -1899,7 +1906,6 @@ td, th { font-variant-numeric: tabular-nums; }
 </header>
 <main class="ox-main"><div class="ox-main__inner">
   <div class="ox-alert ox-alert--info" id="live-state" hidden></div>
-  <div class="ox-alert ox-alert--warning proto-alert" id="data-banner"><span><b>หน้าตัวอย่าง</b>TikTok Eloop เดือน ต.ค. ใช้ไฟล์ export จริงจาก TikTok Studio (ภาพรวม, ผู้ติดตาม, วิดีโอ) ตัวเลขเดือนอื่นเป็นตัวอย่างจากชีตเดิม ระบบจริงจะดึงจากแพลตฟอร์มโดยตรง สถานะการเชื่อมต่อเป็นข้อมูลสมมติ และปุ่มต่างๆ ยังไม่บันทึกข้อมูลจริง</span></div>
   <section id="v-start" data-v="start" hidden>
     <div class="hm-welcome">
       <div>
@@ -1940,11 +1946,11 @@ td, th { font-variant-numeric: tabular-nums; }
 
     <div class="panel hm-intel">
       <div class="si-head">
-        <div class="si-title"><span class="si-spark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></span><div><h2>Social Intelligence</h2><p class="desc">เสียงจากลูกค้า คอนเทนต์ที่กำลังเติบโต และไอเดียคอนเทนต์ถัดไป</p></div></div>
+        <div class="si-title"><span class="si-spark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></span><div><h2>Social Intelligence</h2><p class="desc cmt-only">เสียงจากลูกค้า คอนเทนต์ที่กำลังเติบโต และไอเดียคอนเทนต์ถัดไป</p><p class="desc cmt-off-only">คอนเทนต์ที่กำลังเติบโต และไอเดียคอนเทนต์ถัดไป</p></div></div>
         <div class="si-filters" data-si-filters></div>
       </div>
       <div class="si-grid">
-        <article class="si-card">
+        <article class="si-card cmt-only">
           <header><span class="si-ic listen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/></svg></span><div><h3>Social Listening</h3><p>คอมเมนต์ล่าสุดจากช่องทางของแบรนด์</p></div><a class="hm-viewall" href="#comments">ดูทั้งหมด<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></header>
           <div id="si-listen"></div>
         </article>
@@ -1952,7 +1958,7 @@ td, th { font-variant-numeric: tabular-nums; }
           <header><span class="si-ic trend"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5.3 1.5 1 2.5 2 3 0-3 .5-6 1-8.5z"/></svg></span><div><h3>Trending Content</h3><p>คอนเทนต์ที่โตเร็วกว่าปกติของบัญชี</p></div><a class="hm-viewall" href="#content">ดูทั้งหมด<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></header>
           <div id="si-trend"></div>
         </article>
-        <article class="si-card">
+        <article class="si-card cmt-only">
           <header><span class="si-ic topic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/></svg></span><div><h3>Trending Topics</h3><p>หัวข้อที่ถูกพูดถึงในคอมเมนต์</p></div><a class="hm-viewall" href="#comments" data-ca-jump="ca-topics">ดูทั้งหมด<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></header>
           <div id="si-topics"></div>
         </article>
@@ -1963,30 +1969,26 @@ td, th { font-variant-numeric: tabular-nums; }
       </div>
     </div>
 
-    <div class="hm-two">
-      <div class="panel hm-panel">
-        <div class="hm-panehead"><div><h2>Quick Access</h2><p class="desc">ทางลัดไปยังเมนูที่ใช้บ่อย</p></div></div>
-        <div class="hm-quick" id="st-quick"></div>
-      </div>
-      <div class="panel hm-panel">
-        <div class="hm-panehead"><div><h2>Recent Activity</h2><p class="desc">กิจกรรมล่าสุดที่บันทึกอยู่ในระบบ</p></div><a class="hm-viewall" href="#connect">ดูสถานะทั้งหมด<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></div>
-        <ul class="hm-act" id="st-act"></ul>
-      </div>
+    <div class="panel hm-panel hm-quick-panel">
+      <div class="hm-panehead"><div><h2>Quick Access</h2><p class="desc">ทางลัดไปยังเมนูที่ใช้บ่อย</p></div></div>
+      <div class="hm-quick" id="st-quick"></div>
     </div>
   </section>
 
   <section id="v-comments" data-v="comments" hidden>
     <div class="view-head">
       <div>
-        <h1>Comment Analysis</h1>
-        <p class="desc">คอมเมนต์จากช่องทางของ Eloop และ Moov ที่ระบบได้รับอนุญาตให้อ่าน จัดหมวดอัตโนมัติด้วยคำสำคัญ</p>
+        <h1 class="cmt-only">Comment Analysis</h1>
+        <p class="desc cmt-only">คอมเมนต์จากช่องทางของ Eloop และ Moov ที่ระบบได้รับอนุญาตให้อ่าน จัดหมวดอัตโนมัติด้วยคำสำคัญ</p>
+        <h1 class="cmt-off-only">Content Inspiration</h1>
+        <p class="desc cmt-off-only">ไอเดียคอนเทนต์ถัดไปจากผลของคอนเทนต์ในระบบ และไอเดียที่ทีมบันทึกไว้</p>
       </div>
     </div>
     <div class="panel si-bar"><div class="si-filters" data-si-filters></div></div>
-    <div class="ca-status" id="ca-status"></div>
-    <div class="ca-sum" id="ca-sum"></div>
+    <div class="ca-status cmt-only" id="ca-status"></div>
+    <div class="ca-sum cmt-only" id="ca-sum"></div>
     <div class="ca-cols">
-      <div class="panel hm-panel ca-list-panel">
+      <div class="panel hm-panel ca-list-panel cmt-only">
         <div class="hm-panehead"><div><h2>คอมเมนต์</h2><p class="desc" id="ca-list-desc"></p></div>
           <label class="ca-search"><input type="search" id="ca-q" placeholder="ค้นหาในคอมเมนต์" aria-label="ค้นหาในคอมเมนต์"></label></div>
         <div class="ca-chips" id="ca-intents" role="group" aria-label="ประเภทคอมเมนต์"></div>
@@ -1994,7 +1996,7 @@ td, th { font-variant-numeric: tabular-nums; }
         <div class="ca-more" id="ca-more"></div>
       </div>
       <div class="ca-side">
-        <div class="panel hm-panel" id="ca-topics"><div class="hm-panehead"><div><h2>Trending Topics</h2><p class="desc" id="ca-topics-desc"></p></div></div><div id="ca-topics-body"></div></div>
+        <div class="panel hm-panel cmt-only" id="ca-topics"><div class="hm-panehead"><div><h2>Trending Topics</h2><p class="desc" id="ca-topics-desc"></p></div></div><div id="ca-topics-body"></div></div>
         <div class="panel hm-panel" id="ca-ideas"><div class="hm-panehead"><div><h2>Content Inspiration</h2><p class="desc">ข้อเสนอแนะจากระบบ แยกจากข้อมูลจริง ทุกข้อบอกแหล่งข้อมูลที่ใช้</p></div></div><div id="ca-ideas-body"></div></div>
         <div class="panel hm-panel" id="ca-saved"><div class="hm-panehead"><div><h2>ไอเดียที่บันทึกไว้</h2><p class="desc">บันทึกในระบบ ทุกคนในทีมเห็นเหมือนกัน</p></div></div><div id="ca-saved-body"></div></div>
       </div>
@@ -2249,6 +2251,11 @@ td, th { font-variant-numeric: tabular-nums; }
 
   <section id="v-setup" data-v="setup" hidden>
     <div class="view-head"><div class="rk-hero"><span class="rk-hero-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></span><div><h1>ตั้งค่า</h1><p>เชื่อมต่อทุกบัญชีและตั้งค่าระบบได้จากหน้านี้ ไม่ต้องเปิดชีตหรือ Apps Script</p></div></div></div>
+    <div class="ox-alert ox-alert--warning proto-alert" id="data-banner"><span><b>หน้าตัวอย่าง</b>TikTok Eloop เดือน ต.ค. ใช้ไฟล์ export จริงจาก TikTok Studio (ภาพรวม, ผู้ติดตาม, วิดีโอ) ตัวเลขเดือนอื่นเป็นตัวอย่างจากชีตเดิม ระบบจริงจะดึงจากแพลตฟอร์มโดยตรง สถานะการเชื่อมต่อเป็นข้อมูลสมมติ และปุ่มต่างๆ ยังไม่บันทึกข้อมูลจริง</span></div>
+    <div class="panel hm-panel setup-act">
+      <div class="hm-panehead"><div><h2>กิจกรรมล่าสุดของระบบ</h2><p class="desc">การดึงข้อมูล ไฟล์ที่นำเข้า สไลด์ และปัญหาที่ระบบบันทึกไว้</p></div><a class="hm-viewall" href="#connect">ดูสถานะทั้งหมด<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></a></div>
+      <ul class="hm-act" id="st-act"></ul>
+    </div>
       <div class="panel"><h2>ตั้งค่าระบบ</h2><p class="desc">ปุ่มเชื่อมและยกเลิกการเชื่อมแต่ละบัญชีอยู่ที่หน้า <a href="#connect">การเชื่อมโยงบัญชี</a></p><p class="desc">ทำครั้งเดียว ใช้รหัสทีมป้องกันไม่ให้คนนอกแก้ข้อมูล</p>
         <div id="sys-setup"><p class="desc">กำลังโหลดสถานะจากระบบ…</p></div>
       </div>
@@ -2300,7 +2307,7 @@ td, th { font-variant-numeric: tabular-nums; }
   </div>
 </div>
 
-<script src="assets/i18n.js?v=15"></script>
+<script src="assets/i18n.js?v=17"></script>
 <script>
 (function () {
   const MONTHS = ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];
@@ -4173,7 +4180,11 @@ td, th { font-variant-numeric: tabular-nums; }
         <span class="hm-top-n"><b>${fmt(c.views || 0)}</b><span>วิว · ${e == null ? '–' : fmtC(e)} eng.</span>${g == null ? '' : `<span class="hm-chg ${g >= 0 ? 'up' : 'down'}" title="ยอดวิวเทียบค่ากลางของคลิปบัญชีเดียวกันใน 90 วันก่อนหน้า">${g >= 0 ? '+' : ''}${g.toFixed(0)}% vs ปกติ</span>`}</span></a></li>`;
     }).join('') : '<li class="hm-empty">ไม่มีคอนเทนต์ในเดือนนี้</li>';
 
-    // recent activity: only what the system has recorded (last syncs, uploaded files, slides, problems)
+    renderIntel();
+  }
+  /* Settings › recent system activity: only what the system has recorded (last syncs, uploaded files, slides, problems) */
+  function renderActivity() {
+    if (!$('#st-act') || !SYS) return;
     const acts = [];
     ACCOUNTS.forEach(a => { const x = SYS[a.id]; if (x && x.lastSync) acts.push({ t: x.lastSync, k: x.error ? 'warn' : 'sync', h: `${x.error ? 'ดึงข้อมูลไม่สำเร็จ' : 'Data Sync'} · ${a.name}`, d: x.error ? String(x.error).slice(0, 90) : 'ดึงข้อมูลล่าสุดสำเร็จ' }); });
     (SYS.files || []).slice(0, 4).forEach(f => acts.push({ t: f.at, k: f.status === 'ok' ? 'file' : 'warn', h: `Import Data · ${(accById(f.account) || {}).name || f.account || 'TikTok'}`, d: `${f.name}${f.rows ? ` · ${fmt(f.rows)} แถว` : ''}` }));
@@ -4183,9 +4194,8 @@ td, th { font-variant-numeric: tabular-nums; }
     });
     if (LIVE.at) acts.push({ t: LIVE.at, k: 'data', h: 'ข้อมูลอัปเดตล่าสุด', d: 'เวลาที่ระบบรวมตัวเลขล่าสุดให้หน้าเว็บ' });
     acts.sort((x, y) => String(y.t).localeCompare(String(x.t)));
-    $('#st-act').innerHTML = acts.length ? acts.slice(0, 6).map(x => `<li><span class="hm-act-ic ${x.k}">${ACT_IC[x.k]}</span><div><b>${esc(x.h)}</b><small>${esc(x.d)}</small></div><time>${esc(String(x.t))}</time></li>`).join('')
+    $('#st-act').innerHTML = acts.length ? acts.slice(0, 10).map(x => `<li><span class="hm-act-ic ${x.k}">${ACT_IC[x.k]}</span><div><b>${esc(x.h)}</b><small>${esc(x.d)}</small></div><time>${esc(String(x.t))}</time></li>`).join('')
       : '<li class="hm-empty">ยังไม่มีกิจกรรมที่บันทึกไว้</li>';
-    renderIntel();
   }
   $('#v-start').addEventListener('click', e => { if (e.target.closest('[data-st-retry]')) $('#btn-refresh').click(); });
   $('#st-month').addEventListener('change', () => { sMonthPicked = true; renderStart(); });
@@ -4382,7 +4392,7 @@ td, th { font-variant-numeric: tabular-nums; }
 
     // D · ideas
     SI_IDEAS = siIdeas(w, list, trend);
-    $('#si-ideas').innerHTML = SI_IDEAS.length ? `<p class="si-sugg">ข้อเสนอแนะจากระบบ · ไม่ใช่ข้อมูลจริง</p><ol class="si-ideas">${SI_IDEAS.slice(0, 3).map((x, i) => ideaCard(x, i, false)).join('')}</ol>${!list.length ? '<p class="si-foot">ยังไม่มีข้อมูลคอมเมนต์ ไอเดียจึงมาจากผลของคอนเทนต์เท่านั้น</p>' : ''}`
+    $('#si-ideas').innerHTML = SI_IDEAS.length ? `<p class="si-sugg">ข้อเสนอแนะจากระบบ · ไม่ใช่ข้อมูลจริง</p><ol class="si-ideas">${SI_IDEAS.slice(0, 3).map((x, i) => ideaCard(x, i, false)).join('')}</ol>${!list.length ? '<p class="si-foot cmt-only">ยังไม่มีข้อมูลคอมเมนต์ ไอเดียจึงมาจากผลของคอนเทนต์เท่านั้น</p>' : ''}`
       : empty('ข้อมูลในตัวกรองนี้ยังไม่พอสำหรับสร้างข้อเสนอแนะ');
     if (location.hash === '#comments') renderComments();
   }
@@ -4963,7 +4973,7 @@ td, th { font-variant-numeric: tabular-nums; }
     });
     SYS = j.status || {};
     INTEL = j.intel && j.intel.ok ? j.intel : null;
-    renderConn(); renderSystem(); renderNotif();
+    renderConn(); renderSystem(); renderNotif(); renderActivity();
     const b = $('#data-banner');
     const PL = platforms();
     const liveP = PL.filter(p => ACCOUNTS.some(a => a.platform === p && (LIVE.months[a.id] || []).length)), sampleP = PL.filter(p => !liveP.includes(p));

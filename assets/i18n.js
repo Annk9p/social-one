@@ -968,7 +968,11 @@
     "คุณภาพ / ประกัน": "Quality / warranty",
     "รีวิว / เปรียบเทียบรุ่น": "Reviews / model comparison",
     "ดีไซน์ / ขนาด / สี": "Design / size / colour",
-    "ไร้สาย / แม่เหล็ก": "Wireless / magnetic"
+    "ไร้สาย / แม่เหล็ก": "Wireless / magnetic",
+    "คอนเทนต์ที่กำลังเติบโต และไอเดียคอนเทนต์ถัดไป": "Growing content and next content ideas",
+    "ไอเดียคอนเทนต์ถัดไปจากผลของคอนเทนต์ในระบบ และไอเดียที่ทีมบันทึกไว้": "Next content ideas from content results in the system, plus ideas the team saved",
+    "กิจกรรมล่าสุดของระบบ": "Recent system activity",
+    "การดึงข้อมูล ไฟล์ที่นำเข้า สไลด์ และปัญหาที่ระบบบันทึกไว้": "Syncs, imported files, slides and problems the system recorded"
     };
   const EXACT_ONLY = new Set(["จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส.", "อา."]);
   const TH = /[฀-๿]/;
